@@ -936,6 +936,11 @@ function ovCard(){
   return `<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Overzicht</b><span class="sm mut">nu · verschil sinds begin</span></div>
    <svg class="ovf" viewBox="0 0 340 214" role="img" aria-label="Overzicht van je lichaamsmaten"><g transform="translate(${B} 0)">${sh.map(x=>x.replace(/^<(\w+)/,'<$1 class="nt"')).join('')}</g>${L.map(lab).join('')}</svg>
    <p class="sm mut" style="margin:6px 0 0">Tik op een maat voor de grafiek.</p></div>`}
+function measDue(){if(!S.meas.length)return null;const l=[...S.meas].sort(byD).pop().date,days=Math.floor((Date.now()-pYmd(l).getTime())/864e5);
+  if(days<90||(S.settings.measSnooze&&Date.now()<S.settings.measSnooze))return null;return{l,days}}
+function measRem(){const r=measDue();if(!r)return'';const mo=Math.round(r.days/30);
+  return `<div class="card" style="border-color:var(--c)"><b>Tijd om te meten</b><p class="mut sm" style="margin:6px 0 12px">Je laatste meting was ${mo} maanden geleden (${fD(r.l)}). Pak het meetlint, dan zie je hoe je lichaam veranderd is.</p>
+   <div class="two"><button class="btn pri w" data-a="measgo">Nu meten</button><button class="btn w" data-a="measlater">Later</button></div></div>`}
 function vBody(){
   const P=!!PAIR[bMode],u=BM[bMode][1];
   const sr=P?sOf(bMode+'_l'):sOf(bMode),sR=P?sOf(bMode+'_r'):[];
@@ -956,7 +961,7 @@ function vBody(){
    ${d!=null?`<div><div class="fn" style="font-size:clamp(26px,7vw,34px)">${sg(d)}<small>${u}</small></div><div class="lb">sinds ${fD(first.date)}</div></div>`:''}</div><div class="fig" id="bfig"></div>${bMode==='kg'?wkAvgLine(sr):''}`;
   const hist=P?[...new Set([...sr,...sR].map(x=>x.date))].sort().reverse().slice(0,8).map(dt=>{const x=S.meas.find(y=>y.date===dt)||{},f=v=>v==null?'–':fN(v);return{date:dt,t:`L ${f(x[bMode+'_l'])} · R ${f(x[bMode+'_r'])} ${u}`}})
     :sr.slice(-8).reverse().map(x=>({date:x.date,t:`${fN(x.v)} ${u}`}));
-  return `${ovCard()}<div class="chips">${Object.entries(BM).map(([k,[n]])=>`<button data-a="bm" data-m="${k}" class="${k===bMode?'on':''}">${n}</button>`).join('')}</div>
+  return `${measRem()}${ovCard()}<div class="chips">${Object.entries(BM).map(([k,[n]])=>`<button data-a="bm" data-m="${k}" class="${k===bMode?'on':''}">${n}</button>`).join('')}</div>
   <div class="card">${any?stats
    :`<div class="empty"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a5 5 0 0 1 8 0M12 12l2-3"/></svg><h2 style="font-size:22px">Nog niets ingevuld</h2><p class="mut">Vul hieronder je ${BM[bMode][0].toLowerCase()} in. Elke keer groeit de grafiek.</p></div>`}</div>
   ${bMode==='kg'?`<form class="card" id="bwf"><div class="two"><label class="fld" style="margin:0">Gewicht (kg)<input id="bwkg" inputmode="decimal" placeholder="${last?fN(last.v):'75,0'}"></label><label class="fld" style="margin:0">Datum<input id="bwd" type="date" value="${ymd(new Date())}"></label></div>
@@ -994,7 +999,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=24;
+const APP_VERSION=25;
 const vstr=n=>(n/10).toFixed(1);
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1275,6 +1280,8 @@ document.addEventListener('click',ev=>{
   else if(a==='vol'){S.settings.vol=+b.dataset.v;save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(AU)AU.mst.gain.value=VOL[S.settings.vol];snd.done()}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
+  else if(a==='measgo'){if(bMode==='kg')bMode='borst';render(false);const f=$('#msf');if(f){f.scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});setTimeout(()=>$('#m_borst').focus({preventScroll:true}),450)}}
+  else if(a==='measlater'){S.settings.measSnooze=Date.now()+14*864e5;save();render(false)}
   else if(a==='rdef'){const nv=+b.dataset.v,ov=restFor();S.settings.rest=nv;const up=e=>{if(e.rest===ov||e.rest==null)e.rest=nv};for(const d of S.plan)d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));toast('Standaard rust: '+fmtRest(nv))}
   else if(a==='theme'){S.settings.theme=b.dataset.v==='auto'?undefined:b.dataset.v;save();applyTheme();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
   else if(a==='exp')openSheet(`<h2>Exporteren</h2><p class="mut">Je krijgt een CSV-bestand. Dat opent in Numbers, Excel of Google Sheets. Op iPhone kies je daarna bijvoorbeeld <b>Bewaar in Bestanden</b>, AirDrop of je mail.</p>
