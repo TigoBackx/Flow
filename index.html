@@ -336,7 +336,7 @@ const LS='flow.v1';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!Array.isArray(S.plan))S=DEF();
-function migrate(){S.settings=S.settings||{sound:true};S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
+function migrate(){S.settings=S.settings||{sound:true};S.prs=S.prs||[];S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
 migrate();persist();
 let col=null,cloud=false,syncT=0;
 const queue=new Map();let writing=false;
@@ -834,7 +834,7 @@ function vProg(){
   const month=S.sessions.filter(s=>s.date.slice(0,7)===ymd(now).slice(0,7)).length,streak=streakOf(wk);
   const top=`<div class="card"><div class="big"><div><div class="fn" data-cu="${month}">${month}</div><div class="lb">trainingen deze maand</div></div><div><div class="fn"><span data-cu="${streak}">${streak}</span><small>wk</small></div><div class="lb">weken op rij getraind</div></div></div>
    <div class="weeks" aria-label="Trainingen per week">${wk.map((n,i)=>`<div class="w${Math.min(3,n)}" style="--i:${i}" title="${n} trainingen">${n||''}</div>`).join('')}</div><div class="sm mut" style="margin-top:8px">Laatste 12 weken · ${S.sessions.length} trainingen totaal</div>${totLine()}</div>`+(S.sessions.length?calCard():'');
-  if(!names.length)return goalsCard()+top+`<div class="card empty"><svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg><h2 style="font-size:22px">Nog niets te zien</h2><p class="mut">Rond je eerste training af. Daarna zie je hier per oefening je record en een grafiek.</p></div>`;
+  if(!names.length)return prCard()+goalsCard()+top+`<div class="card empty"><svg class="i" viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg><h2 style="font-size:22px">Nog niets te zien</h2><p class="mut">Rond je eerste training af. Daarna zie je hier per oefening je record en een grafiek.</p></div>`;
   if(!names.includes(pSel))pSel=names[0];
   const b=best(pSel),hist=S.sessions.filter(s=>s.ex.some(e=>e.name===pSel)).slice(-6).reverse();
   const all=[];for(const s of S.sessions){const e=s.ex.find(x=>x.name===pSel);if(e)all.push(...e.sets)}
@@ -842,7 +842,7 @@ function vProg(){
   const since=Date.now()-7*864e5,mg={};
   for(const s of S.sessions){if((s.ts||pYmd(s.date).getTime())<since)continue;for(const e of s.ex){const k=e.mg||mgOf(e.name);mg[k]=(mg[k]||0)+e.sets.length}}
   const mgl=MGS.filter(m=>m!=='Overig'||mg[m]).map(m=>[m,mg[m]||0]),mmax=Math.max(20,...mgl.map(x=>x[1]));
-  return goalsCard()+top+`<div class="chips">${names.map(n=>`<button data-a="psel" data-n="${esc(n)}" class="${n===pSel?'on':''}">${esc(n)}</button>`).join('')}</div>
+  return prCard()+goalsCard()+top+`<div class="chips">${names.map(n=>`<button data-a="psel" data-n="${esc(n)}" class="${n===pSel?'on':''}">${esc(n)}</button>`).join('')}</div>
   <div class="card"><div class="big"><div><div class="fn"><span data-cu="${b.kg}">${fN(b.kg)}</span><small>kg × ${b.reps}</small></div><div class="lb">record · ${fD(b.date)}</div></div><div><div class="fn"><span data-cu="${Math.round(b.v)}">${Math.round(b.v)}</span><small>kg</small></div><div class="lb">geschatte 1RM</div></div></div>
    <div style="margin-top:14px"><div class="seg"><button data-a="pm" data-m="e1" class="${pMode==='e1'?'on':''}">Geschatte 1RM</button><button data-a="pm" data-m="kg" class="${pMode==='kg'?'on':''}">Zwaarste set</button></div></div>
    <div class="fig" id="pfig"></div>
@@ -932,7 +932,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=15;
+const APP_VERSION=16;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
   try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APP_VERSION=(\d+);/);const v=m?+m[1]:0;
@@ -941,6 +941,37 @@ function updBox(){return `<div class="card upd" id="updbox" style="margin:12px 0
   ${newVer?`<button class="btn pri" style="min-height:42px;padding:0 16px" data-a="doupd">Vernieuwen</button>`:`<button class="btn" style="min-height:42px;padding:0 14px" data-a="chkupd">Check</button>`}</div></div>`}
 addEventListener('load',()=>setTimeout(()=>checkUpdate(true),1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+/* ================= PR-schema ================= */
+const prKey=x=>x.date+(x.ts||0).toString().padStart(14,'0');
+function prGroups(){const g={};for(const x of S.prs)(g[x.name]=g[x.name]||[]).push(x);for(const k in g)g[k].sort((a,b)=>prKey(a)<prKey(b)?-1:1);return g}
+const prBetter=(a,b)=>!b||a.kg>b.kg||(a.kg===b.kg&&a.reps>b.reps);
+function prBest(l){let b=null;for(const x of l)if(prBetter(x,b))b=x;return b}
+let prAll=false;
+function prCard(){const g=prGroups(),names=Object.keys(g).sort((a,b)=>{const x=g[a][g[a].length-1],y=g[b][g[b].length-1];return prKey(x)<prKey(y)?1:-1});
+  const show=prAll?names:names.slice(0,5);
+  return `<div class="card">${hd('trophy',"PR's",'<button class="btn" style="min-height:40px;padding:0 14px" data-a="prnew">+ PR</button>')}
+   ${names.length?`<ul class="hist" style="margin-top:8px">${show.map(n=>{const l=g[n],b=prBest(l),f=l[0],d=Math.round((b.kg-f.kg)*100)/100;
+     return `<li class="tap" data-a="prsh" data-n="${esc(n)}"><span><b>${esc(n)}</b><br><span class="sm mut">${fD(b.date)}${l.length>1?` · ${l.length} keer`:''}</span></span><span class="r"><b>${fN(b.kg)} kg × ${b.reps}</b>${d>0?`<br><span class="sm" style="color:var(--ct);font-weight:600">+${fN(d)} kg</span>`:''}</span></li>`}).join('')}</ul>
+     ${names.length>5?`<button class="btn w" style="margin-top:10px;min-height:42px" data-a="prall">${prAll?'Minder tonen':`Alle ${names.length} PR's`}</button>`:''}`
+   :`<p class="mut" style="margin:10px 0 0">Log je beste lifts met datum, bijv. bench 100 kg × 1. Tik daarna op een PR om je verbeteringen te zien.</p>`}</div>`}
+function prSheet(n){const l=prGroups()[n]||[];if(!l.length){closeSheet();return}const b=prBest(l);
+  const rows=l.map((x,i)=>{const p=l[i-1];const dk=p?Math.round((x.kg-p.kg)*100)/100:null,dr=p&&x.kg===p.kg?x.reps-p.reps:0;
+    return `<li><span>${fD(x.date)}${x.src==='ses'?' <span class="sm mut">· training</span>':''}</span><span class="r"><b>${fN(x.kg)} kg × ${x.reps}</b>${p?`<br><span class="sm" style="color:${dk>0||dr>0?'var(--ct)':'var(--mut)'};font-weight:600">${dk?(dk>0?'+':'')+fN(dk)+' kg':dr?(dr>0?'+':'')+dr+' reps':'gelijk'}</span>`:'<br><span class="sm mut">eerste</span>'}</span><button class="ib" data-a="prdel" data-id="${x.id}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`}).reverse().join('');
+  const f=l[0],d=Math.round((b.kg-f.kg)*100)/100;
+  openSheet(`<h2>${esc(n)}</h2>
+   <div class="big" style="margin:6px 0 4px"><div><div class="fn"><span>${fN(b.kg)}</span><small>kg × ${b.reps}</small></div><div class="lb">beste · ${fD(b.date)}</div></div><div><div class="fn" style="color:var(--ct)">${d>0?'+'+fN(d):'0'}<small>kg</small></div><div class="lb">sinds ${fD(f.date)}</div></div></div>
+   <div class="fig" id="prfig"></div>
+   <div class="card" style="box-shadow:none;margin-top:12px"><ul class="hist">${rows}</ul></div>
+   <div class="stack" style="margin-top:12px"><button class="btn pri w" data-a="prnew" data-n="${esc(n)}">+ Nieuwe PR voor ${esc(n)}</button><button class="btn w" data-a="closesh">Sluiten</button></div>`);
+  chart($('#prfig'),l.map(x=>({x:pYmd(x.date).getTime()+(x.ts||0)%864e5,y:x.kg,l:x.date})))}
+function prNewSheet(n){const b=n?prBest(prGroups()[n]||[]):null;
+  openSheet(`<h2>Nieuwe PR</h2>
+   <label class="fld">Oefening<input id="prn" list="prnames" value="${n?esc(n):''}" placeholder="bijv. Bench press" autocomplete="off"></label>
+   <datalist id="prnames">${[...new Set([...Object.keys(prGroups()),...allNames()])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+   <div class="two"><label class="fld" style="margin:0">Kg<input id="prkg" inputmode="decimal" placeholder="${b?fN(b.kg):'100'}"></label><label class="fld" style="margin:0">Reps<input id="prrp" inputmode="numeric" value="1"></label></div><label class="fld" style="margin:12px 0 0">Datum<input id="prd" type="date" value="${ymd(new Date())}"></label>
+   ${b?`<p class="sm mut" style="margin:10px 0 0">Huidige beste: ${fN(b.kg)} kg × ${b.reps} (${fD(b.date)})</p>`:''}
+   <button class="btn pri w" style="margin-top:14px" data-a="prsave">Opslaan</button>`)}
+function prAdd(name,kg,reps,date,src){const l=prGroups()[name]||[],old=prBest(l),x={id:uid(),name,kg,reps,date,ts:Date.now(),src};S.prs.push(x);save();return prBetter(x,old)&&!!old}
 function settingsSheet(){
   openSheet(`<h2>Instellingen</h2>
    <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen en piep na je rust, feestje bij een record</span></span><span class="tg"></span></button>
@@ -968,7 +999,7 @@ function finishSheet(s,prs,hits){hits=hits||[];s.prs=prs.map(p=>p.name);
    <div class="sum"><div><b data-cu="${s.min}">${s.min}</b><span class="sm mut">minuten</span></div><div><b data-cu="${sets}">${sets}</b><span class="sm mut">sets</span></div><div><b data-cu="${Math.round(vol)}">${Math.round(vol).toLocaleString('nl-NL')}</b><span class="sm mut">kg volume</span></div></div>
    ${cmpPrev(s)}${bodyFig(mgCount([s]))}
    ${hits.map((g,i)=>`<div class="pr" style="--i:${i};background:color-mix(in srgb,#ffd166 22%,transparent)"><span>Doel gehaald!</span><b>${goalTitle(g)}</b></div>`).join('')}
-   ${prs.map((p,i)=>`<div class="pr" style="--i:${i+hits.length}"><span>${esc(p.name)}</span><b>${fN(p.kg)} kg × ${p.reps}</b></div>`).join('')}
+   ${prs.map((p,i)=>`<div class="pr" style="--i:${i+hits.length}"><span class="sp">${esc(p.name)}</span><b>${fN(p.kg)} kg × ${p.reps}</b><button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" data-a="pradd" data-n="${esc(p.name)}" data-kg="${p.kg}" data-r="${p.reps}" data-d="${s.date}">Zet in PR's</button></div>`).join('')}
    <img id="shimg" class="shareimg" alt="Deelplaatje van deze training" hidden style="margin:6px 0 4px">
    <div class="stack" style="margin-top:8px"><button class="btn w" data-a="share">Deel als plaatje</button><button class="btn pri w" data-a="closesh">Top</button></div>`);
   makeShare(s);
@@ -1103,6 +1134,14 @@ document.addEventListener('click',ev=>{
     $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')}
   else if(a==='chkupd'){b.textContent='…';checkUpdate(true).then(v=>{if(v===null)toast('Geen internet');else if(!newVer)toast('Je hebt de nieuwste versie')})}
   else if(a==='doupd'){b.textContent='Bezig…';save();(async()=>{try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()})()}
+  else if(a==='prnew')prNewSheet(b.dataset.n||'');
+  else if(a==='prsh')prSheet(b.dataset.n);
+  else if(a==='prall'){prAll=!prAll;render(false)}
+  else if(a==='prsave'){const n=$('#prn').value.trim(),kg=num($('#prkg').value),r=parseInt($('#prrp').value,10)||1,d=$('#prd').value||ymd(new Date());
+    const bad=!n?$('#prn'):kg==null||kg<=0?$('#prkg'):null;if(bad){bad.classList.remove('shake');void bad.offsetWidth;bad.classList.add('shake');return}
+    const up=prAdd(n,kg,r,d,'man');closeSheet();render(false);if(up){confetti();snd.win();vib([30,50,30]);toast('Nieuwe PR!')}else{snd.done();toast('PR opgeslagen')}}
+  else if(a==='pradd'){if(b.dataset.done)return;prAdd(b.dataset.n,+b.dataset.kg,+b.dataset.r,b.dataset.d,'ses');b.dataset.done=1;b.textContent='In je PR\'s ✓';b.classList.add('pri');snd.done();if(tab==='prog')render(false)}
+  else if(a==='prdel'){if(b.dataset.sure){const x=S.prs.find(y=>y.id===b.dataset.id);S.prs=S.prs.filter(y=>y.id!==b.dataset.id);save();render(false);if(x)prSheet(x.name)}else{b.dataset.sure=1;b.classList.add('danger');b.style.background='color-mix(in srgb,#ff6b6b 25%,transparent)';toast('Tik nog een keer om te verwijderen')}}
   else if(a==='vol'){S.settings.vol=+b.dataset.v;save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(AU)AU.mst.gain.value=VOL[S.settings.vol];snd.done()}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
