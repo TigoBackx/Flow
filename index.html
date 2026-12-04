@@ -451,7 +451,7 @@ function alts(e){const mg=e.mg||mgOf(e.name),inW=new Set(S.active.ex.map(x=>x.na
 /* +/- stepper onder de huidige set */
 function curFix(){const a=S.active;if(!a)return;const c=a.cur;if(c&&a.ex[c[0]]&&a.ex[c[0]].sets[c[1]]&&!a.ex[c[0]].sets[c[1]].done)return;
   a.cur=null;for(let i=0;i<a.ex.length;i++){const j=a.ex[i].sets.findIndex(x=>!x.done);if(j>=0){a.cur=[i,j];return}}}
-function placeStp(anim){document.querySelectorAll('.stp').forEach(x=>x.remove());document.querySelectorAll('.sr.cur').forEach(r=>r.classList.remove('cur'));curFix();const a=S.active;if(!a||!a.cur)return;
+function placeStp(anim){document.querySelectorAll('.stp').forEach(x=>x.remove());document.querySelectorAll('.sr.cur').forEach(r=>r.classList.remove('cur'));return;document.querySelectorAll('.sr.cur').forEach(r=>r.classList.remove('cur'));curFix();const a=S.active;if(!a||!a.cur)return;
   const row=document.querySelector(`.ex[data-e="${a.cur[0]}"] .sr[data-s="${a.cur[1]}"]`);if(!row)return;const inc=incFor(a.ex[a.cur[0]].name);
   row.classList.add('cur');row.insertAdjacentHTML('beforeend',`<div class="stp"><div class="sg"><button data-a="stp" data-k="kg" data-d="-1" aria-label="${fN(inc)} kg minder">−</button><span>${fN(inc)} kg</span><button data-a="stp" data-k="kg" data-d="1" aria-label="${fN(inc)} kg meer">+</button></div><div class="sg"><button data-a="stp" data-k="rp" data-d="-1" aria-label="Eén rep minder">−</button><span>1 rep</span><button data-a="stp" data-k="rp" data-d="1" aria-label="Eén rep meer">+</button></div></div>`);
   if(anim!==false&&!RM.matches)row.lastElementChild.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.9,.25,1)'})}
@@ -537,7 +537,7 @@ function hapSw(){let i=document.getElementById('hapsw');if(!i){i=document.create
   i.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0';i.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(i)}return i}
 function haptic(){if(!hapEl){hapSw();const l=document.createElement('label');l.htmlFor='hapsw';l.setAttribute('aria-hidden','true');l.style.cssText='display:none';document.body.appendChild(l);hapEl=l}
   const n=performance.now();if(n-hapAt<40)return;hapAt=n;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.id!=='hapsw')return;try{hapEl.click()}catch(e){}}
-const vib=p=>{if(S.settings.vib===false)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else haptic()};
+const vib=p=>{if(S.settings.vib===false)return;if(navigator.vibrate){try{navigator.vibrate(Array.isArray(p)?p.map((x,i)=>i%2?x:x*2):Math.max(40,p*3))}catch(e){}}else haptic()};
 const HZSEL='button,[data-a],[data-tab],.tap';
 function hzWire(root=document){if(navigator.vibrate||S.settings.vib===false)return;hapSw();
   root.querySelectorAll(HZSEL).forEach(el=>{if(/^(SELECT|INPUT|TEXTAREA|LABEL)$/.test(el.tagName)||el.querySelector(':scope>label.hz'))return;
@@ -800,7 +800,7 @@ function updRing(){const{t,d}=prog(),r=$('#pring');if(!r)return;r.querySelector(
 function refreshCard(i){const old=document.querySelector(`.ex[data-e="${i}"]`);if(!old)return;const t=document.createElement('div');t.innerHTML=exCard(S.active.ex[i],i);old.replaceWith(t.firstElementChild);placeStp(false)}
 
 function vPlan(){
-  return S.plan.map(d=>d._ed?planEdit(d):`<div class="card pd" style="${palStyle(d)}"><div class="row"><span class="dot">${esc((WD[d.wd]||'?').slice(0,2))}</span><div class="sp"><div class="sm" style="color:var(--ct);font-weight:600">${esc(WD[d.wd]||'Geen vaste dag')}</div><h2 style="font-size:21px;font-weight:600">${esc(d.name)}</h2></div><button class="btn" style="min-height:44px;padding:0 16px" data-a="edit" data-d="${d.id}">Bewerk</button></div>
+  return S.plan.map(d=>d._ed?planEdit(d):`<div class="card pd" style="${palStyle(d)}"><div class="row"><span class="dot">${esc((WD[d.wd]||'?').slice(0,2))}</span><div class="sp"><div class="sm" style="color:var(--ct);font-weight:600">${esc(WD[d.wd]||'Geen vaste dag')}</div><h2 style="font-size:21px;font-weight:600">${esc(d.name)}</h2></div><button class="ib" data-a="copyday" data-d="${d.id}" aria-label="Kopieer naar andere dag"><svg class="i" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg></button><button class="btn" style="min-height:44px;padding:0 16px" data-a="edit" data-d="${d.id}">Bewerk</button></div>
     ${d.tag?`<div style="margin-top:12px"><span class="tag">${esc(d.tag)}</span></div>`:''}
     <ul class="exl">${d.ex.map(e=>`<li><span class="sp">${esc(e.name)}</span><span>${e.sets} × ${esc(e.reps)} · ${fmtRest(e.rest)}</span></li>`).join('')}</ul></div>`).join('')
   +`<button class="btn w" data-a="addday">+ Trainingsdag toevoegen</button>`;
@@ -1031,6 +1031,11 @@ document.addEventListener('click',ev=>{
   else if(a==='cancel'){if(b.dataset.sure){S.active=null;save();stopTimer();render()}else{b.dataset.sure=1;b.textContent='Zeker?';b.classList.add('danger');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Stoppen';b.classList.remove('danger')}},3000)}}
   else if(a==='finish')finish();
   else if(a==='closesh')closeSheet();
+  else if(a==='copyday'){const d=day(b.dataset.d);openSheet(`<h2>Kopieer naar…</h2><p class="mut" style="margin:-4px 0 14px">Kies op welke dag de kopie van <b style="color:var(--ink)">${esc(d.name)}</b> komt. Je kunt hem daarna meteen aanpassen.</p>
+     <div class="days">${[1,2,3,4,5,6,0,-1].map(w=>{const u=S.plan.filter(p=>p.wd===w&&w>=0);return `<button class="dayb" data-a="copyto" data-d="${d.id}" data-w="${w}" style="${palStyle(d)}"><span class="dot">${w<0?'–':WD[w].slice(0,2)}</span><span class="sp"><b>${w<0?'Geen vaste dag':WD[w]}</b><span class="sm mut">${u.length?'Nu: '+u.map(x=>esc(x.name)).join(', '):'Nog vrij'}</span></span></button>`}).join('')}</div>`)}
+  else if(a==='copyto'){const d=day(b.dataset.d),w=+b.dataset.w,i=S.plan.indexOf(d);const c={...d,id:uid(),wd:w,col:((d.col||0)+1)%PALN.length,ex:d.ex.map(e=>({...e,id:uid()}))};delete c._ed;
+    S.plan.forEach(x=>delete x._ed);S.plan.splice(i+1,0,c);c._ed=1;save();closeSheet();render(false);toast('Gekopieerd naar '+(w<0?'geen vaste dag':WD[w]));snd.done();
+    setTimeout(()=>{const el=document.querySelector(`[data-pd="${c.id}"]`);if(el){scrollTo({top:el.getBoundingClientRect().top+scrollY-96,behavior:'smooth'});if(!RM.matches)el.animate([{transform:'scale(.94)',opacity:0},{transform:'none',opacity:1}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'})}},80)}
   else if(a==='edit'){S.plan.forEach(d=>delete d._ed);day(b.dataset.d)._ed=1;render(false)}
   else if(a==='done'){S.plan.forEach(d=>{delete d._ed;d.ex=d.ex.filter(e=>e.name.trim())});save();render(false);toast('Schema opgeslagen')}
   else if(a==='addday'){S.plan.forEach(d=>delete d._ed);S.plan.push({id:uid(),name:'Nieuwe dag',tag:'',wd:-1,col:S.plan.length%PAL.length,ex:[mk('',3,'8-12')],_ed:1});save();render(false);setTimeout(()=>scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),60)}
@@ -1061,7 +1066,7 @@ document.addEventListener('click',ev=>{
   }
   else if(a==='goaldel'){if(b.dataset.sure){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false)}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
   else if(a==='fxtest'){snd.goal();const ua=navigator.userAgent,m=ua.match(/OS (\d+)_/),ios=/iPhone|iPad/.test(ua),v=m?+m[1]:0;const x=audio();
-    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 7'}
+    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 8'}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
   else if(a==='copy'){const t=JSON.stringify({...S,active:null});navigator.clipboard.writeText(t).then(()=>toast('Back-up gekopieerd. Plak hem in je notities.'),()=>openSheet(`<h2>Back-up</h2><p class="mut">Kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf.</p><textarea class="inp" readonly>${esc(t)}</textarea>`))}
@@ -1082,7 +1087,7 @@ document.addEventListener('input',ev=>{
 document.addEventListener('change',ev=>{if(ev.target.id==='gty'){const bw=ev.target.value==='bw';$('#gexf').hidden=bw;$('#grpf').hidden=bw}});
 document.addEventListener('input',ev=>{if(ev.target.id==='gty'){const bw=ev.target.value==='bw';$('#gexf').hidden=bw;$('#grpf').hidden=bw}});
 document.addEventListener('focusin',ev=>{if(ev.target.matches('.sr input')){setTimeout(()=>ev.target.select(),0);const row=ev.target.closest('.sr');if(S.active&&!row.classList.contains('cur')&&!row.classList.contains('done')){S.active.cur=[+row.closest('.ex').dataset.e,+row.dataset.s];placeStp()}}});
-document.addEventListener('click',ev=>{const row=ev.target.closest&&ev.target.closest('.sr[data-s]');if(!row||!S.active||ev.target.closest('button,input')||row.classList.contains('cur')||row.classList.contains('done'))return;S.active.cur=[+row.closest('.ex').dataset.e,+row.dataset.s];placeStp();snd.chip()});
+
 document.addEventListener('submit',ev=>{
   if(ev.target.id!=='bwf')return;ev.preventDefault();
   const kg=num($('#bwkg').value),d=$('#bwd').value||ymd(new Date());
