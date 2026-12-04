@@ -442,16 +442,19 @@ const snd={
   pop(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+.003,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(380,t0);o.frequency.exponentialRampToValueAtTime(1150,t0+.07);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.09,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.11);o.connect(g);out(g,1);o.start(t0);o.stop(t0+.13);bell(N.G6,.05,.04,.35,3.5,.5)},
   low(){if(!on())return;bell(N.G5/2,0,.12,.4,1.5,1.4);bell(N.D5/2,.08,.1,.5,1.5,1.2)},
   close(){if(!on())return;air(2200,500,.2,.04);tok(700,.04,.07,.02)},
-  swoosh(){if(!on())return;air(500,3200,.24,.06);tok(1400,.025,.04,.12)},
+  swoosh(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.type='sine';o.frequency.setValueAtTime(300,t0);o.frequency.exponentialRampToValueAtTime(900,t0+.18);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.07,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+.2);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.22)},
+  start(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+.005;
+    const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.35);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.35,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+.45);o.connect(g);out(g,0);o.start(t0);o.stop(t0+.5);
+    air(250,1800,.45,.05,0);padChord([65.41,98,130.81],.02,1.3,.06)},
   count(){if(!on())return;bell(N.A6,0,.12,.25,1,1.5,0)}
 };
 /* trillen. iPhone 18–26.4: label.click()-truc. iOS 26.5+: alleen een ECHTE tik op een <label> die aan een switch hangt.
    Daarom ligt over elke knop een onzichtbaar label (.hz) gekoppeld aan #hapsw. */
 let hapEl=null;
 function hapSw(){let i=document.getElementById('hapsw');if(!i){i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.id='hapsw';i.tabIndex=-1;i.setAttribute('aria-hidden','true');
-  i.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0';i.addEventListener('click',e=>e.stopPropagation());i.addEventListener('focus',()=>i.blur());document.body.appendChild(i)}return i}
+  i.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0';i.addEventListener('click',e=>e.stopPropagation());document.body.appendChild(i)}return i}
 function haptic(){if(!hapEl){hapSw();const l=document.createElement('label');l.htmlFor='hapsw';l.setAttribute('aria-hidden','true');l.style.cssText='display:none';document.body.appendChild(l);hapEl=l}
-  const n=performance.now();if(n-hapAt<40)return;hapAt=n;try{hapEl.click()}catch(e){}}
+  const n=performance.now();if(n-hapAt<40)return;hapAt=n;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.id!=='hapsw')return;try{hapEl.click()}catch(e){}}
 const vib=p=>{if(S.settings.vib===false)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else haptic()};
 const HZSEL='button,[data-a],[data-tab],.tap';
 function hzWire(root=document){if(navigator.vibrate||S.settings.vib===false)return;hapSw();
@@ -462,7 +465,7 @@ new MutationObserver(()=>{clearTimeout(hzWire._t);hzWire._t=setTimeout(hzWire,30
 /* overal feedback: elke tik krijgt een tril en (als er niks specifieks klinkt) een passend geluidje */
 document.addEventListener('click',ev=>{const t=ev.target;
   if(t.classList&&t.classList.contains('hz'))hapAt=performance.now(); /* echte tik op label = iOS doet de tril zelf */
-  if(t.closest&&t.closest('input:not([type=checkbox]),textarea')){vib(6);return}
+  if(t.closest&&t.closest('input:not([type=checkbox]),textarea,select'))return;
   const el=t.id==='sh'?t:t.closest&&t.closest('button,[data-a],[data-tab],.tap,select,a');if(!el)return;
   vib(el.matches&&el.matches('.pri,[data-a=ck]')?20:10);
   const t0=performance.now();
@@ -864,7 +867,7 @@ setInterval(()=>{const c=$('#clock');if(c&&S.active){const m=Math.floor((Date.no
 function startWorkout(id,btn){
   const d=day(id);if(!d)return;audio();
   S.active={dayId:d.id,name:d.name,start:Date.now(),ex:d.ex.filter(e=>e.name).map(e=>({name:e.name,mg:e.mg,target:e.sets+' × '+e.reps,rest:e.rest,sets:plannedRows(e)}))};
-  save();energy=1;snd.done();
+  save();energy=1;snd.start();
   const h=$('#hero');
   if(h&&btn&&h.contains(btn)&&!RM.matches){h.classList.add('go');setTimeout(()=>{render();scrollTo(0,0)},420)}else{render();scrollTo(0,0)}
 }
@@ -956,7 +959,7 @@ document.addEventListener('click',ev=>{
   }
   else if(a==='goaldel'){if(b.dataset.sure){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false)}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
   else if(a==='fxtest'){snd.goal();const ua=navigator.userAgent,m=ua.match(/OS (\d+)_/),ios=/iPhone|iPad/.test(ua),v=m?+m[1]:0;const x=audio();
-    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 5'}
+    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 6'}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
   else if(a==='copy'){const t=JSON.stringify({...S,active:null});navigator.clipboard.writeText(t).then(()=>toast('Back-up gekopieerd. Plak hem in je notities.'),()=>openSheet(`<h2>Back-up</h2><p class="mut">Kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf.</p><textarea class="inp" readonly>${esc(t)}</textarea>`))}
