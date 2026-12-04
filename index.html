@@ -310,7 +310,7 @@ const LS='flow.v1';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!Array.isArray(S.plan))S=DEF();
-function migrate(){S.settings=S.settings||{sound:true};S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
+function migrate(){S.settings=S.settings||{sound:true};if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
 migrate();
 let col=null,cloud=false,syncT=0;
 const queue=new Map();let writing=false;
@@ -395,7 +395,21 @@ let actx=null;
 function setSession(){try{if(navigator.audioSession){const t=S.settings.loud?'playback':'ambient';if(navigator.audioSession.type!==t)navigator.audioSession.type=t}}catch(e){}}
 function audio(){try{setSession();actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();return actx}catch(e){return null}}
 ['touchend','click'].forEach(t=>document.addEventListener(t,()=>{if(S.settings.sound)audio()},{passive:true,capture:true}));
-function tone(f,d,t=0,vol=.18,type='sine'){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
+/* overal feedback: elke tik krijgt een tril en (als er niks specifieks klinkt) een passend geluidje */
+document.addEventListener('click',ev=>{const t=ev.target;
+  if(t.closest&&t.closest('input:not([type=checkbox]),textarea')){vib(6);return}
+  const el=t.closest&&t.closest('button,[data-a],[data-tab],.tap,select,a,#sh');if(!el)return;
+  vib(el.matches('.pri,[data-a=ck]')?20:10);
+  const t0=performance.now();
+  setTimeout(()=>{if(lastSnd>=t0-5)return;
+    if(el.id==='sh')snd.close();
+    else if(el.matches('.danger'))snd.low();
+    else if(el.matches('.pri'))snd.pop();
+    else if(el.matches('.chip,.seg button,[data-m],[data-b]')||el.closest('.chips,.seg'))snd.chip();
+    else if(el.matches('[data-a=closesh]'))snd.close();
+    else snd.soft()},0)},{capture:true});
+let lastSnd=0,hapAt=0;
+function tone(f,d,t=0,vol=.18,type='sine'){const a=audio();if(!a)return;lastSnd=performance.now();const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
 const snd={
   tick(){if(S.settings.sound){tone(1320,.08,0,.12);tone(1980,.06,.03,.06)}},
   untick(){if(S.settings.sound)tone(520,.08,0,.08)},
@@ -405,11 +419,16 @@ const snd={
   tap(){if(S.settings.sound)tone(660,.05,0,.05)},
   swoosh(){if(S.settings.sound){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.type='sine';o.frequency.setValueAtTime(300,t0);o.frequency.exponentialRampToValueAtTime(900,t0+.18);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.07,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+.2);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.22)}},
   count(){if(S.settings.sound)tone(988,.09,0,.16)},
+  pop(){if(S.settings.sound){tone(880,.07,0,.12);tone(1320,.09,.04,.09)}},
+  soft(){if(S.settings.sound)tone(1046,.04,0,.06,'triangle')},
+  chip(){if(S.settings.sound)tone(1568,.035,0,.05)},
+  low(){if(S.settings.sound){tone(330,.09,0,.12);tone(247,.12,.05,.1)}},
+  close(){if(S.settings.sound){const a=audio();if(!a)return;lastSnd=performance.now();const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.frequency.setValueAtTime(900,t0);o.frequency.exponentialRampToValueAtTime(350,t0+.15);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.06,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+.17);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.2)}},
   goal(){if(S.settings.sound)[523,784,1047,784,1047,1568].forEach((f,i)=>tone(f,.3,i*.11,.15,'triangle'))}
 };
 /* trillen: Android via vibrate, iPhone (iOS 18+) via de switch-truc; werkt op iPhone alleen direct na een tik */
 let hapEl=null;
-function haptic(){if(!hapEl){const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);hapEl=l}try{hapEl.click()}catch(e){}}
+function haptic(){if(!hapEl){const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);hapEl=l}const n=performance.now();if(n-hapAt<35)return;hapAt=n;try{hapEl.click()}catch(e){}}
 const vib=p=>{if(S.settings.vib===false)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else haptic()};
 
 /* ================= golf-achtergrond ================= */
@@ -760,6 +779,7 @@ function settingsSheet(){
    <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen en piep na je rust, feestje bij een record</span></span><span class="tg"></span></button>
    <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Let op: dit kan je muziek (bijv. Spotify) pauzeren. Uit = geluid alleen als je belgeluid aan staat.</span></span><span class="tg"></span></button>
    <button class="sw${S.settings.vib!==false?' on':''}" data-a="vibt"><span class="sp"><b>Trillen</b><br><span class="sm mut">Op iPhone (iOS 18+) een tikje bij elke actie, op Android ook aan het eind van je rust</span></span><span class="tg"></span></button>
+   <button class="btn w" data-a="fxtest" style="margin-top:10px">Test geluid en trillen</button><p class="mut sm" id="fxd" style="margin:8px 2px 0;min-height:1em"></p>
    <div class="card" style="margin:12px 0;box-shadow:none"><b>Opslag</b><p class="mut sm" style="margin:6px 0 0">${cloud?'Je gegevens staan in je Claude-account en zijn ook op je andere toestellen.':'Je gegevens staan alleen op deze telefoon. Tik af en toe op Kopieer back-up en bewaar hem in je notities, dan raak je niets kwijt als je van telefoon wisselt.'}</p></div>
    <div class="stack"><button class="btn w" data-a="copy">Kopieer back-up</button><button class="btn w" data-a="imp">Back-up terugzetten</button></div>`);
 }
@@ -892,6 +912,8 @@ document.addEventListener('click',ev=>{
     save();closeSheet();render(false);toast('Doel opgeslagen');
   }
   else if(a==='goaldel'){if(b.dataset.sure){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false)}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
+  else if(a==='fxtest'){snd.goal();const ua=navigator.userAgent,m=ua.match(/OS (\d+)_/),ios=/iPhone|iPad/.test(ua),v=m?+m[1]:0;const x=audio();
+    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 4'}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
   else if(a==='copy'){const t=JSON.stringify({...S,active:null});navigator.clipboard.writeText(t).then(()=>toast('Back-up gekopieerd. Plak hem in je notities.'),()=>openSheet(`<h2>Back-up</h2><p class="mut">Kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf.</p><textarea class="inp" readonly>${esc(t)}</textarea>`))}
