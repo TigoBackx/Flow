@@ -336,7 +336,7 @@ const LS='flow.v1';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!Array.isArray(S.plan))S=DEF();
-function migrate(){S.settings=S.settings||{sound:true};S.prs=S.prs||[];S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
+function migrate(){S.settings=S.settings||{sound:true};if(!S.settings.loud2){S.settings.loud=false;S.settings.loud2=true}S.prs=S.prs||[];S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
 migrate();persist();
 let col=null,cloud=false,syncT=0;
 const queue=new Map();let writing=false;
@@ -477,7 +477,11 @@ function plannedRows(pe){
 /* ================= geluid + haptics ================= */
 let actx=null;
 function setSession(){try{if(navigator.audioSession){const t=S.settings.loud?'playback':'ambient';if(navigator.audioSession.type!==t)navigator.audioSession.type=t}}catch(e){}}
-function audio(){try{setSession();actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();return actx}catch(e){return null}}
+function audio(){try{setSession();actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();clearTimeout(audio.t);audio.t=setTimeout(audioOff,3500);return actx}catch(e){return null}}
+/* geluid uit als het stil is: geen muziekspeler op je vergrendelscherm / Dynamic Island. Tijdens de rusttimer blijft hij aan (anders geen piep). */
+function audioOff(force){if(!actx)return;if(!force&&$('#tm')&&$('#tm').classList.contains('on')){audio.t=setTimeout(audioOff,3500);return}
+  try{actx.close()}catch(e){}actx=null;AU=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audioOff(!S.settings.loud)});
 ['touchend','click'].forEach(t=>document.addEventListener(t,()=>{if(S.settings.sound)audio()},{passive:true,capture:true}));
 /* ================= geluid: kleine synth met reverb ================= */
 let lastSnd=0,hapAt=0,AU=null,G=1;
@@ -932,7 +936,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=16;
+const APP_VERSION=17;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
   try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APP_VERSION=(\d+);/);const v=m?+m[1]:0;
@@ -976,7 +980,7 @@ function settingsSheet(){
   openSheet(`<h2>Instellingen</h2>
    <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen en piep na je rust, feestje bij een record</span></span><span class="tg"></span></button>
    <div class="fld" style="margin:12px 0 16px">Volume geluidjes<div class="seg" style="margin-top:8px">${['Zacht','Normaal','Hard'].map((n,i)=>`<button data-a="vol" data-v="${i}" class="${(S.settings.vol??2)===i?'on':''}">${n}</button>`).join('')}</div></div>
-   <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Let op: dit kan je muziek (bijv. Spotify) pauzeren. Uit = geluid alleen als je belgeluid aan staat.</span></span><span class="tg"></span></button>
+   <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Let op: dan kan je muziek pauzeren en kan er tijdens je rust een muziekspeler op je vergrendelscherm en bij de camera verschijnen. Uit = geluid alleen als je belgeluid aan staat.</span></span><span class="tg"></span></button>
    <button class="sw${S.settings.vib!==false?' on':''}" data-a="vibt"><span class="sp"><b>Trillen</b><br><span class="sm mut">Op iPhone (iOS 18+) een tikje bij elke actie, op Android ook aan het eind van je rust</span></span><span class="tg"></span></button>
    <button class="btn w" data-a="fxtest" style="margin-top:10px">Test geluid en trillen</button><p class="mut sm" id="fxd" style="margin:8px 2px 0;min-height:1em"></p>
    ${updBox()}
