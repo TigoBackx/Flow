@@ -153,7 +153,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .sheet.on{background:rgba(3,6,20,.55);pointer-events:auto}
 .pan{width:min(560px,100%);max-height:90%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--cardS);border-radius:30px 30px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .55s var(--spring);box-shadow:0 -20px 60px rgba(0,0,0,.35)}
 .sheet.on .pan{transform:none}
-.grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 16px;position:relative}.grab::after{content:"";position:absolute;inset:-16px -60px}
+.grabz{position:sticky;top:-10px;z-index:7;margin:-10px -20px 6px;padding:12px 0 14px;touch-action:none;cursor:grab;background:linear-gradient(var(--cardS) 60%,transparent)}.grab{width:46px;height:5px;border-radius:9px;background:color-mix(in srgb,var(--ink) 35%,transparent);margin:0 auto}
 .pan h2{font-size:26px;font-weight:700;margin-bottom:14px}
 .fld{display:grid;gap:6px;margin-bottom:12px;font-size:14px;font-weight:600;color:var(--mut)}
 .inp,.fld input,.fld select{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card2);padding:0 14px;font-size:16px;color:var(--ink);font-weight:500}
@@ -911,12 +911,19 @@ function avg7(pts){return pts.map(p=>{const w=pts.filter(q=>q.x<=p.x&&q.x>p.x-7*
 function drawBody(){const el=$('#bfig');if(!el)return;const pts=bSeries(bMode).map(x=>({x:pYmd(x.date).getTime(),y:x.v,l:x.date}));chart(el,pts,bMode==='kg'&&pts.length>2?avg7(pts):null)}
 
 /* ================= sheets ================= */
-function openSheet(h){snd.tap();$('#pan').innerHTML='<div class="grab"></div>'+h;$('#sh').classList.add('on');const p=$('#pan');p.classList.remove('st');void p.offsetWidth;p.classList.add('st');[...p.children].forEach((el,i)=>el.style.setProperty('--i',i))}
+function openSheet(h){snd.tap();$('#pan').innerHTML='<div class="grabz" aria-label="Omlaag vegen om te sluiten"><div class="grab"></div></div>'+h;$('#sh').classList.add('on');const p=$('#pan');p.classList.remove('st');void p.offsetWidth;p.classList.add('st');[...p.children].forEach((el,i)=>el.style.setProperty('--i',i))}
 function closeSheet(){$('#sh').classList.remove('on')}
-$('#sh').addEventListener('click',e=>{if(e.target.id==='sh'||e.target.closest('.grab')){closeSheet();snd.close()}});
-/* omlaag vegen om te sluiten */
+$('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.close()}});
+/* greep: slepen met pointer events (touch-action:none, dus iOS gaat niet scrollen) */
+(()=>{const sh=$('#sh'),pan=$('#pan');let st=null;
+  pan.addEventListener('pointerdown',e=>{const z=e.target.closest('.grabz');if(!z||!sh.classList.contains('on'))return;st={y:e.clientY,t:performance.now(),dy:0,id:e.pointerId};try{z.setPointerCapture(e.pointerId)}catch(_){}pan.style.transition='none';e.preventDefault()});
+  pan.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;st.dy=e.clientY-st.y;const d=Math.max(0,st.dy);pan.style.transform=`translateY(${d}px)`;sh.style.background=`rgba(3,6,20,${(.55*Math.max(0,1-d/pan.offsetHeight)).toFixed(3)})`});
+  const up=e=>{if(!st||e.pointerId!==st.id)return;const dy=st.dy,v=dy/Math.max(1,performance.now()-st.t);st=null;pan.style.transition='';sh.style.background='';pan.style.transform='';
+    if(dy>90||v>.5||Math.abs(dy)<4){closeSheet();snd.close();vib(10)}};
+  pan.addEventListener('pointerup',up);pan.addEventListener('pointercancel',e=>{if(st){st=null;pan.style.transition='';pan.style.transform='';sh.style.background=''}})})();
+/* omlaag vegen om te sluiten (vanuit de inhoud, als je bovenaan bent) */
 (()=>{const sh=$('#sh'),pan=$('#pan');let y0=0,t0=0,dy=0,cand=false,drag=false;
-  pan.addEventListener('touchstart',e=>{if(!sh.classList.contains('on'))return;const t=e.touches[0];y0=t.clientY;t0=performance.now();dy=0;drag=false;cand=pan.scrollTop<=0||!!e.target.closest('.grab')},{passive:true});
+  pan.addEventListener('touchstart',e=>{if(!sh.classList.contains('on'))return;const t=e.touches[0];y0=t.clientY;t0=performance.now();dy=0;drag=false;cand=pan.scrollTop<=0&&!e.target.closest('.grabz')},{passive:true});
   pan.addEventListener('touchmove',e=>{if(!cand)return;dy=e.touches[0].clientY-y0;
     if(!drag){if(dy<0){cand=false;return}if(e.cancelable)e.preventDefault();if(dy>4){drag=true;pan.style.transition='none';const ae=document.activeElement;if(ae&&ae.blur&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))ae.blur()}}
     if(drag){e.preventDefault();const d=Math.max(0,dy-4);pan.style.transform=`translateY(${d}px)`;sh.style.background=`rgba(3,6,20,${(.55*Math.max(0,1-d/pan.offsetHeight)).toFixed(3)})`}},{passive:false});
@@ -1081,7 +1088,7 @@ document.addEventListener('click',ev=>{
   }
   else if(a==='goaldel'){if(b.dataset.sure){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false)}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
   else if(a==='fxtest'){snd.goal();const ua=navigator.userAgent,m=ua.match(/OS (\d+)_/),ios=/iPhone|iPad/.test(ua),v=m?+m[1]:0;const x=audio();
-    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 11'}
+    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 12'}
   else if(a==='vol'){S.settings.vol=+b.dataset.v;save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(AU)AU.mst.gain.value=VOL[S.settings.vol];snd.done()}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
