@@ -239,6 +239,7 @@ textarea.inp{min-height:110px;padding:12px;font:13px/1.4 ui-monospace,monospace}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;display:block;text-align:left;line-height:48px}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 .shareimg{width:100%;border-radius:18px;display:block;box-shadow:var(--shadow)}
+label.hz{position:absolute;inset:0;z-index:6;border-radius:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hist li.tap{cursor:pointer}
 .hist li.tap:active{opacity:.6}
 @media(max-width:380px){.sr{grid-template-columns:22px minmax(0,1fr) 66px 56px 46px;gap:4px}main{padding-inline:12px}}
@@ -395,11 +396,75 @@ let actx=null;
 function setSession(){try{if(navigator.audioSession){const t=S.settings.loud?'playback':'ambient';if(navigator.audioSession.type!==t)navigator.audioSession.type=t}}catch(e){}}
 function audio(){try{setSession();actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();return actx}catch(e){return null}}
 ['touchend','click'].forEach(t=>document.addEventListener(t,()=>{if(S.settings.sound)audio()},{passive:true,capture:true}));
+/* ================= geluid: kleine synth met reverb ================= */
+let lastSnd=0,hapAt=0,AU=null;
+function au(){const a=audio();if(!a)return null;if(AU&&AU.a===a)return AU;
+  const comp=a.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(a.destination);
+  const dry=a.createGain();dry.gain.value=.9;dry.connect(comp);
+  const rv=a.createConvolver(),len=a.sampleRate*1.6,ir=a.createBuffer(2,len,a.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
+  rv.buffer=ir;const wet=a.createGain();wet.gain.value=.22;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;rv.connect(lp);lp.connect(wet);wet.connect(comp);
+  const nb=a.createBuffer(1,a.sampleRate*.5,a.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  AU={a,dry,rv,nb};return AU}
+const out=(g,rev=1)=>{g.connect(AU.dry);if(rev)g.connect(AU.rv)};
+/* zachte bel/marimba (FM) */
+function bell(f,t=0,vol=.12,dec=.5,ratio=3.5,idx=1.2,rev=1){const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+t+.005;
+  const c=a.createOscillator(),m=a.createOscillator(),mg=a.createGain(),g=a.createGain();c.frequency.value=f;m.frequency.value=f*ratio;
+  mg.gain.setValueAtTime(f*idx,t0);mg.gain.exponentialRampToValueAtTime(f*.01,t0+dec*.5);m.connect(mg);mg.connect(c.frequency);
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.004);g.gain.exponentialRampToValueAtTime(.0001,t0+dec);c.connect(g);out(g,rev);
+  c.start(t0);m.start(t0);c.stop(t0+dec+.05);m.stop(t0+dec+.05)}
+/* kort 'tok'-klikje met toonval */
+function tok(f,vol=.07,dec=.06,t=0,rev=0){const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+t+.003,o=a.createOscillator(),g=a.createGain();
+  o.frequency.setValueAtTime(f,t0);o.frequency.exponentialRampToValueAtTime(f*.6,t0+dec);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.003);g.gain.exponentialRampToValueAtTime(.0001,t0+dec);
+  o.connect(g);out(g,rev);o.start(t0);o.stop(t0+dec+.03)}
+/* gefilterde ruis (swoosh) */
+function air(f0,f1,d=.22,vol=.08,t=0){const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+t+.003,s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();
+  s.buffer=A.nb;bp.type='bandpass';bp.Q.value=1.4;bp.frequency.setValueAtTime(f0,t0);bp.frequency.exponentialRampToValueAtTime(f1,t0+d);
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+d*.35);g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(bp);bp.connect(g);out(g,1);s.start(t0);s.stop(t0+d+.02)}
+/* zachte pad-akkoord */
+function padChord(fs,t=0,d=1.4,vol=.05){const A=au();if(!A)return;const a=A.a,t0=a.currentTime+t;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;const g=a.createGain();
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.25);g.gain.exponentialRampToValueAtTime(.0001,t0+d);lp.connect(g);out(g,1);
+  for(const f of fs)for(const dt of[-4,4]){const o=a.createOscillator();o.type='triangle';o.frequency.value=f;o.detune.value=dt;o.connect(lp);o.start(t0);o.stop(t0+d+.05)}}
+const tone=(f,d,t=0,vol=.12)=>bell(f,t,vol*.8,Math.max(.2,d*2));
+const on=()=>S.settings.sound!==false;
+/* noten: pentatonisch rond C, klinkt altijd 'goed' samen */
+const N={C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880,C6:1046.5,D6:1174.66,E6:1318.5,G6:1568,A6:1760,C7:2093};
+const snd={
+  tick(){if(!on())return;bell(N.E6,0,.10,.45,3.5,.9);bell(N.A6,.06,.08,.55,3.5,.7)},
+  untick(){if(!on())return;bell(N.A5,0,.07,.3,2,.6);bell(N.E5,.05,.06,.35,2,.6)},
+  done(){if(!on())return;[N.C6,N.E6,N.G6,N.C7].forEach((f,i)=>bell(f,i*.065,.085,.7,3.5,.8))},
+  beep(){[N.A5,N.A5,N.E6].forEach((f,i)=>bell(f,i*.26,.22,.9,2,1.6))},
+  win(){if(!on())return;padChord([N.C5,N.E5,N.G5],0,1.8,.045);[N.C6,N.D6,N.E6,N.G6,N.A6,N.C7].forEach((f,i)=>bell(f,i*.075,.09,.9,3.5,.9));air(1200,6000,.6,.04,.1)},
+  goal(){if(!on())return;padChord([N.C5,N.G5,N.E5*2],0,2.4,.05);[N.G5,N.C6,N.E6,N.G6,N.C7].forEach((f,i)=>bell(f,i*.11,.11,1.1,3.5,1));bell(N.E6*2,.65,.06,1.4,5,.5);air(800,7000,.9,.05,.05)},
+  tap(){if(!on())return;air(2500,900,.16,.035)},
+  soft(){if(!on())return;tok(1100,.06,.05)},
+  chip(){if(!on())return;tok(1700,.05,.04);bell(N.G6,.0,.025,.15,2,.3,0)},
+  pop(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+.003,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(380,t0);o.frequency.exponentialRampToValueAtTime(1150,t0+.07);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.09,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.11);o.connect(g);out(g,1);o.start(t0);o.stop(t0+.13);bell(N.G6,.05,.04,.35,3.5,.5)},
+  low(){if(!on())return;bell(N.G5/2,0,.12,.4,1.5,1.4);bell(N.D5/2,.08,.1,.5,1.5,1.2)},
+  close(){if(!on())return;air(2200,500,.2,.04);tok(700,.04,.07,.02)},
+  swoosh(){if(!on())return;air(500,3200,.24,.06);tok(1400,.025,.04,.12)},
+  count(){if(!on())return;bell(N.A6,0,.12,.25,1,1.5,0)}
+};
+/* trillen. iPhone 18–26.4: label.click()-truc. iOS 26.5+: alleen een ECHTE tik op een <label> die aan een switch hangt.
+   Daarom ligt over elke knop een onzichtbaar label (.hz) gekoppeld aan #hapsw. */
+let hapEl=null;
+function hapSw(){let i=document.getElementById('hapsw');if(!i){i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.id='hapsw';i.tabIndex=-1;i.setAttribute('aria-hidden','true');
+  i.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0';i.addEventListener('click',e=>e.stopPropagation());i.addEventListener('focus',()=>i.blur());document.body.appendChild(i)}return i}
+function haptic(){if(!hapEl){hapSw();const l=document.createElement('label');l.htmlFor='hapsw';l.setAttribute('aria-hidden','true');l.style.cssText='display:none';document.body.appendChild(l);hapEl=l}
+  const n=performance.now();if(n-hapAt<40)return;hapAt=n;try{hapEl.click()}catch(e){}}
+const vib=p=>{if(S.settings.vib===false)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else haptic()};
+const HZSEL='button,[data-a],[data-tab],.tap';
+function hzWire(root=document){if(navigator.vibrate||S.settings.vib===false)return;hapSw();
+  root.querySelectorAll(HZSEL).forEach(el=>{if(/^(SELECT|INPUT|TEXTAREA|LABEL)$/.test(el.tagName)||el.querySelector(':scope>label.hz'))return;
+    if(getComputedStyle(el).position==='static')el.style.position='relative';
+    const l=document.createElement('label');l.className='hz';l.htmlFor='hapsw';l.setAttribute('aria-hidden','true');el.appendChild(l)})}
+new MutationObserver(()=>{clearTimeout(hzWire._t);hzWire._t=setTimeout(hzWire,30)}).observe(document.documentElement,{childList:true,subtree:true});
 /* overal feedback: elke tik krijgt een tril en (als er niks specifieks klinkt) een passend geluidje */
 document.addEventListener('click',ev=>{const t=ev.target;
+  if(t.classList&&t.classList.contains('hz'))hapAt=performance.now(); /* echte tik op label = iOS doet de tril zelf */
   if(t.closest&&t.closest('input:not([type=checkbox]),textarea')){vib(6);return}
-  const el=t.closest&&t.closest('button,[data-a],[data-tab],.tap,select,a,#sh');if(!el)return;
-  vib(el.matches('.pri,[data-a=ck]')?20:10);
+  const el=t.id==='sh'?t:t.closest&&t.closest('button,[data-a],[data-tab],.tap,select,a');if(!el)return;
+  vib(el.matches&&el.matches('.pri,[data-a=ck]')?20:10);
   const t0=performance.now();
   setTimeout(()=>{if(lastSnd>=t0-5)return;
     if(el.id==='sh')snd.close();
@@ -408,28 +473,6 @@ document.addEventListener('click',ev=>{const t=ev.target;
     else if(el.matches('.chip,.seg button,[data-m],[data-b]')||el.closest('.chips,.seg'))snd.chip();
     else if(el.matches('[data-a=closesh]'))snd.close();
     else snd.soft()},0)},{capture:true});
-let lastSnd=0,hapAt=0;
-function tone(f,d,t=0,vol=.18,type='sine'){const a=audio();if(!a)return;lastSnd=performance.now();const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.02)}
-const snd={
-  tick(){if(S.settings.sound){tone(1320,.08,0,.12);tone(1980,.06,.03,.06)}},
-  untick(){if(S.settings.sound)tone(520,.08,0,.08)},
-  done(){if(S.settings.sound)[784,988,1175].forEach((f,i)=>tone(f,.18,i*.07,.12))},
-  beep(){[880,880,1320].forEach((f,i)=>tone(f,.16,i*.22,.3))},
-  win(){if(S.settings.sound)[523,659,784,1047,1319].forEach((f,i)=>tone(f,.35,i*.09,.14,'triangle'))},
-  tap(){if(S.settings.sound)tone(660,.05,0,.05)},
-  swoosh(){if(S.settings.sound){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.type='sine';o.frequency.setValueAtTime(300,t0);o.frequency.exponentialRampToValueAtTime(900,t0+.18);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.07,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+.2);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.22)}},
-  count(){if(S.settings.sound)tone(988,.09,0,.16)},
-  pop(){if(S.settings.sound){tone(880,.07,0,.12);tone(1320,.09,.04,.09)}},
-  soft(){if(S.settings.sound)tone(1046,.04,0,.06,'triangle')},
-  chip(){if(S.settings.sound)tone(1568,.035,0,.05)},
-  low(){if(S.settings.sound){tone(330,.09,0,.12);tone(247,.12,.05,.1)}},
-  close(){if(S.settings.sound){const a=audio();if(!a)return;lastSnd=performance.now();const o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.frequency.setValueAtTime(900,t0);o.frequency.exponentialRampToValueAtTime(350,t0+.15);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.06,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+.17);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+.2)}},
-  goal(){if(S.settings.sound)[523,784,1047,784,1047,1568].forEach((f,i)=>tone(f,.3,i*.11,.15,'triangle'))}
-};
-/* trillen: Android via vibrate, iPhone (iOS 18+) via de switch-truc; werkt op iPhone alleen direct na een tik */
-let hapEl=null;
-function haptic(){if(!hapEl){const l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);hapEl=l}const n=performance.now();if(n-hapAt<35)return;hapAt=n;try{hapEl.click()}catch(e){}}
-const vib=p=>{if(S.settings.vib===false)return;if(navigator.vibrate){try{navigator.vibrate(p)}catch(e){}}else haptic()};
 
 /* ================= golf-achtergrond ================= */
 const wc=$('#wave'),wx=wc.getContext('2d');let waveCol=PAL[0],wW=0,wH=0,energy=0,wLast=0;
@@ -913,7 +956,7 @@ document.addEventListener('click',ev=>{
   }
   else if(a==='goaldel'){if(b.dataset.sure){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false)}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
   else if(a==='fxtest'){snd.goal();const ua=navigator.userAgent,m=ua.match(/OS (\d+)_/),ios=/iPhone|iPad/.test(ua),v=m?+m[1]:0;const x=audio();
-    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 4'}
+    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 5'}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
   else if(a==='copy'){const t=JSON.stringify({...S,active:null});navigator.clipboard.writeText(t).then(()=>toast('Back-up gekopieerd. Plak hem in je notities.'),()=>openSheet(`<h2>Back-up</h2><p class="mut">Kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf.</p><textarea class="inp" readonly>${esc(t)}</textarea>`))}
