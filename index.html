@@ -954,12 +954,13 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=21;
+const APP_VERSION=22;
+const vstr=n=>(n/10).toFixed(1);
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
   try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APP_VERSION=(\d+);/);const v=m?+m[1]:0;
     newVer=v>APP_VERSION?v:0;const g=document.querySelector('.gear');if(g)g.classList.toggle('upd',!!newVer);const u=$('#updbox');if(u)u.outerHTML=updBox();return v}catch(e){return null}}
-function updBox(){return `<div class="card upd" id="updbox" style="margin:12px 0;box-shadow:none"><div class="hd2">${ic('up')}<div class="sp"><b>App-versie ${APP_VERSION}</b><div class="sm mut">${newVer?`Versie ${newVer} staat klaar`:'Je hebt de nieuwste versie'}</div></div>
+function updBox(){return `<div class="card upd" id="updbox" style="margin:12px 0;box-shadow:none"><div class="hd2">${ic('up')}<div class="sp"><b>App-versie ${vstr(APP_VERSION)}</b><div class="sm mut">${newVer?`Versie ${vstr(newVer)} staat klaar`:'Je hebt de nieuwste versie'}</div></div>
   ${newVer?`<button class="btn pri" style="min-height:42px;padding:0 16px" data-a="doupd">Vernieuwen</button>`:`<button class="btn" style="min-height:42px;padding:0 14px" data-a="chkupd">Check</button>`}</div></div>`}
 addEventListener('load',()=>setTimeout(()=>checkUpdate(true),1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
