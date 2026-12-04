@@ -1,6 +1,6 @@
 // Flow service worker: de app zelf altijd vers van internet als dat kan (zodat updates direct binnenkomen),
 // anders uit de cache. Iconen en lettertypes: uit de cache.
-const CACHE = 'flow-v15';
+const CACHE = 'flow-v16';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   const isPage = req.mode === 'navigate' || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname));
   if (isPage) {
     e.respondWith(
-      fetch(req).then(res => {
+      fetch(req.url, { cache: 'no-store' }).then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put('./index.html', copy));
         return res;
