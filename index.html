@@ -202,6 +202,11 @@ textarea.inp{min-height:110px;padding:12px;font:13px/1.4 ui-monospace,monospace}
 .seg{display:inline-flex;background:var(--card2);border-radius:14px;padding:3px;position:relative}
 .seg button{min-height:38px;padding:0 14px;border-radius:11px;font-size:13px;font-weight:600;color:var(--mut)}
 .seg button.on{background:var(--cardS);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.seg.sl{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.seg.sl>button,.seg.sl>button.on{position:relative;z-index:1;background:none;box-shadow:none;transition:color .25s}
+.seg.sl>button.hov{color:var(--ink)}.seg.sl.drag>button.on:not(.hov){color:var(--mut)}
+.seg .th{position:absolute;top:3px;bottom:3px;left:0;z-index:0;border-radius:11px;background:var(--cardS);box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none;transition:transform .45s var(--spring),width .45s var(--spring)}
+.seg.sl.drag .th{transition:width .2s ease;box-shadow:0 4px 16px rgba(0,0,0,.28)}
 .weeks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:14px}
 .weeks div{aspect-ratio:1;border-radius:7px;background:var(--card2);display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;animation:pop .5s var(--spring) both;animation-delay:calc(var(--i)*35ms + .2s)}
 .weeks .w1{background:color-mix(in srgb,var(--c) 45%,var(--card2))}
@@ -1006,7 +1011,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=27;
+const APP_VERSION=28;
 const vstr=n=>(n/10).toFixed(1);
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1103,7 +1108,7 @@ async function impOcr(f){const st=$('#imst'),set=t=>{if(st)st.textContent=t};set
 function settingsSheet(){
   openSheet(`<h2>Instellingen</h2>
    <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen en piep na je rust, feestje bij een record</span></span><span class="tg"></span></button>
-   <div class="fld" style="margin:12px 0 16px">Volume geluidjes<div class="seg" style="margin-top:8px">${['Zacht','Normaal','Hard'].map((n,i)=>`<button data-a="vol" data-v="${i}" class="${(S.settings.vol??2)===i?'on':''}">${n}</button>`).join('')}</div></div>
+   <div class="fld" style="margin:12px 0 16px">Volume geluidjes<div class="seg" style="margin-top:8px;display:flex">${['Zacht','Normaal','Hard'].map((n,i)=>`<button data-a="vol" data-v="${i}" class="${(S.settings.vol??2)===i?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
    <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Let op: dan kan je muziek pauzeren en kan er tijdens je rust een muziekspeler op je vergrendelscherm en bij de camera verschijnen. Uit = geluid alleen als je belgeluid aan staat.</span></span><span class="tg"></span></button>
    <button class="sw${S.settings.vib!==false?' on':''}" data-a="vibt"><span class="sp"><b>Trillen</b><br><span class="sm mut">Op iPhone (iOS 18+) een tikje bij elke actie, op Android ook aan het eind van je rust</span></span><span class="tg"></span></button>
    <button class="btn w" data-a="fxtest" style="margin-top:10px">Test geluid en trillen</button><p class="mut sm" id="fxd" style="margin:8px 2px 0;min-height:1em"></p>
@@ -1414,6 +1419,23 @@ function exportCsv(k){const c=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)
   if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
   const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Bestand gedownload')}
 addEventListener('resize',moveInd);
+/* keuzeknoppen (.seg) als schuifje: tikken of het blokje naar een andere keuze slepen */
+function segPlace(sg,now){const th=sg.querySelector(':scope>.th'),b=sg.querySelector(':scope>button.on');if(!th)return;if(!b){th.style.opacity='0';return}th.style.opacity='';
+  if(now)th.style.transition='none';th.style.width=b.offsetWidth+'px';th.style.transform=`translateX(${b.offsetLeft}px)`;if(now){void th.offsetWidth;th.style.transition=''}}
+function segWire(){document.querySelectorAll('.seg:not(.sl)').forEach(sg=>{if(!sg.querySelector(':scope>button'))return;sg.classList.add('sl');const th=document.createElement('span');th.className='th';th.setAttribute('aria-hidden','true');sg.prepend(th);segPlace(sg,true)})}
+new MutationObserver(()=>{if(!segWire.r)segWire.r=requestAnimationFrame(()=>{segWire.r=0;segWire()})}).observe(document.documentElement,{childList:true,subtree:true});
+addEventListener('resize',()=>document.querySelectorAll('.seg.sl').forEach(sg=>segPlace(sg,true)));
+let sgD=null,sgSup=0;
+document.addEventListener('pointerdown',e=>{const sg=e.target.closest&&e.target.closest('.seg.sl');if(!sg||(e.pointerType==='mouse'&&e.button))return;sgD={sg,bs:[...sg.querySelectorAll(':scope>button')],x0:e.clientX,id:e.pointerId,moved:false,hov:null,r:sg.getBoundingClientRect()}});
+document.addEventListener('pointermove',e=>{const d=sgD;if(!d||e.pointerId!==d.id)return;if(!d.moved){if(Math.abs(e.clientX-d.x0)<8)return;d.moved=true;d.sg.classList.add('drag')}
+  const th=d.sg.querySelector(':scope>.th'),cx=e.clientX-d.r.left;let nb=d.bs[0],bd=1e9;for(const b of d.bs){const k=Math.abs(b.offsetLeft+b.offsetWidth/2-cx);if(k<bd){bd=k;nb=b}}
+  const w=nb.offsetWidth,x=Math.max(3,Math.min(d.sg.clientWidth-3-w,cx-w/2));th.style.opacity='';th.style.width=w+'px';th.style.transform=`translateX(${x}px)`;
+  if(nb!==d.hov){if(d.hov){snd.chip();vib(5)}d.hov=nb;d.bs.forEach(b=>b.classList.toggle('hov',b===nb))}});
+const segEnd=e=>{const d=sgD;if(!d||e.pointerId!==d.id)return;sgD=null;d.sg.classList.remove('drag');d.bs.forEach(b=>b.classList.remove('hov'));if(!d.moved)return;
+  if(d.hov&&!d.hov.classList.contains('on')&&e.type==='pointerup')d.hov.click();sgSup=performance.now()+450;requestAnimationFrame(()=>segPlace(d.sg))};
+document.addEventListener('pointerup',segEnd);document.addEventListener('pointercancel',segEnd);
+document.addEventListener('click',e=>{const sg=e.target.closest&&e.target.closest('.seg.sl');if(!sg)return;if(performance.now()<sgSup){e.stopPropagation();e.preventDefault();return}},true);
+document.addEventListener('click',e=>{const sg=e.target.closest&&e.target.closest('.seg.sl');if(sg)requestAnimationFrame(()=>segPlace(sg))});
 /* trek je bovenaan omlaag (iOS-stuiter), dan verschijnt GO WITH THE FLOW */
 (()=>{const g=$('#gwtf');let raf=0;const up=()=>{raf=0;if(scrollY>=0){g.style.opacity='';g.style.transform='';return}const o=-scrollY;const k=Math.min(1,.25+o/140);g.style.opacity=k.toFixed(3);g.style.transform=`translateY(${(16*(1-k)).toFixed(1)}px) scale(${(.92+.08*k).toFixed(3)})`};
   addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(up)},{passive:true})})();
