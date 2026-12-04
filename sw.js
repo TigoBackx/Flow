@@ -1,6 +1,6 @@
 // Flow service worker: de app zelf altijd vers van internet als dat kan (zodat updates direct binnenkomen),
 // anders uit de cache. Iconen en lettertypes: uit de cache.
-const CACHE = 'flow-v14';
+const CACHE = 'flow-v15';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

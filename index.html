@@ -263,6 +263,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .bf .on{animation:bfp 2.2s ease-in-out infinite alternate}@keyframes bfp{from{filter:none}to{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--c) 80%,transparent))}}
 .fig .avg{fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:2;stroke-dasharray:5 5}
 .alt button{font-size:13px}
+.gear{position:relative}.gear.upd::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--ct);box-shadow:0 0 0 2px var(--bg),0 0 10px var(--ct);animation:updp 1.6s ease-in-out infinite}@keyframes updp{50%{transform:scale(1.3)}}
 label.hz{position:absolute;inset:0;z-index:6;border-radius:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hist li.tap{cursor:pointer}
 .hist li.tap:active{opacity:.6}
@@ -931,6 +932,15 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
+const APP_VERSION=15;
+let newVer=0,verAt=0;
+async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
+  try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APP_VERSION=(\d+);/);const v=m?+m[1]:0;
+    newVer=v>APP_VERSION?v:0;const g=document.querySelector('.gear');if(g)g.classList.toggle('upd',!!newVer);const u=$('#updbox');if(u)u.outerHTML=updBox();return v}catch(e){return null}}
+function updBox(){return `<div class="card upd" id="updbox" style="margin:12px 0;box-shadow:none"><div class="hd2">${ic('up')}<div class="sp"><b>App-versie ${APP_VERSION}</b><div class="sm mut">${newVer?`Versie ${newVer} staat klaar`:'Je hebt de nieuwste versie'}</div></div>
+  ${newVer?`<button class="btn pri" style="min-height:42px;padding:0 16px" data-a="doupd">Vernieuwen</button>`:`<button class="btn" style="min-height:42px;padding:0 14px" data-a="chkupd">Check</button>`}</div></div>`}
+addEventListener('load',()=>setTimeout(()=>checkUpdate(true),1500));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 function settingsSheet(){
   openSheet(`<h2>Instellingen</h2>
    <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen en piep na je rust, feestje bij een record</span></span><span class="tg"></span></button>
@@ -938,6 +948,7 @@ function settingsSheet(){
    <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Let op: dit kan je muziek (bijv. Spotify) pauzeren. Uit = geluid alleen als je belgeluid aan staat.</span></span><span class="tg"></span></button>
    <button class="sw${S.settings.vib!==false?' on':''}" data-a="vibt"><span class="sp"><b>Trillen</b><br><span class="sm mut">Op iPhone (iOS 18+) een tikje bij elke actie, op Android ook aan het eind van je rust</span></span><span class="tg"></span></button>
    <button class="btn w" data-a="fxtest" style="margin-top:10px">Test geluid en trillen</button><p class="mut sm" id="fxd" style="margin:8px 2px 0;min-height:1em"></p>
+   ${updBox()}
    <div class="card" style="margin:12px 0;box-shadow:none"><b>Opslag</b><p class="mut sm" style="margin:6px 0 0">${cloud?'Je gegevens staan in je Claude-account en zijn ook op je andere toestellen.':'Je gegevens staan alleen op deze telefoon. Tik af en toe op Kopieer back-up en bewaar hem in je notities, dan raak je niets kwijt als je van telefoon wisselt.'}</p></div>
    <div class="stack"><button class="btn w" data-a="copy">Kopieer back-up</button><button class="btn w" data-a="imp">Back-up terugzetten</button></div>`);
 }
@@ -1089,7 +1100,9 @@ document.addEventListener('click',ev=>{
   }
   else if(a==='goaldel'){if(b.dataset.sure){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false)}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
   else if(a==='fxtest'){snd.goal();const ua=navigator.userAgent,m=ua.match(/OS (\d+)_/),ios=/iPhone|iPad/.test(ua),v=m?+m[1]:0;const x=audio();
-    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 14'}
+    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')}
+  else if(a==='chkupd'){b.textContent='…';checkUpdate(true).then(v=>{if(v===null)toast('Geen internet');else if(!newVer)toast('Je hebt de nieuwste versie')})}
+  else if(a==='doupd'){b.textContent='Bezig…';save();(async()=>{try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()})()}
   else if(a==='vol'){S.settings.vol=+b.dataset.v;save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(AU)AU.mst.gain.value=VOL[S.settings.vol];snd.done()}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
