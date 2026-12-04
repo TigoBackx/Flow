@@ -100,7 +100,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .wk h2{font-size:24px;font-weight:700}
 .clock{font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut);margin-top:4px}
 .ex{padding:16px 12px 10px;transition:border-color .5s,box-shadow .5s}
-.ex.full{border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:var(--shadow),0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent),0 0 40px color-mix(in srgb,var(--c) 18%,transparent)}
+.ex{transition:border-color .5s,box-shadow .5s,opacity .5s}.ex.now{border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:var(--shadow),0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent),0 0 40px color-mix(in srgb,var(--c) 18%,transparent)}.ex.full{opacity:.6}
 .exh{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;padding-left:4px}
 .exh h3{font-size:19px;font-weight:600;display:flex;align-items:center;gap:8px}
 .exh p{margin:5px 0 0;font-size:13px;color:var(--mut)}
@@ -312,7 +312,7 @@ const WD=['Zondag','Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterda
 const PAL=[['#14c99d','#2a6df4','#3cf0c4'],['#2a9df4','#5b4ff0','#6cc4ff'],['#12b5d4','#2f5ff0','#4fe0ff'],['#7c5cff','#c04cf0','#b9a4ff']];
 const PALN=['Turquoise','Blauw','Cyaan','Violet'];
 const COMPOUND=/press|row|pulldown|pull-up|pullup|chin|squat|deadlift|dip|lunge|hip thrust|leg press|bench/i;
-const restFor=r=>150;
+const restFor=r=>180;
 const MGS=['Borst','Rug','Schouders','Biceps','Triceps','Benen','Buik','Overig'];
 function mgGuess(n){n=String(n||'').toLowerCase();
   if(/shoulder|lateral|raise|delt|rear|reverse pec|face pull|upright|military|ohp/.test(n))return'Schouders';
@@ -335,7 +335,7 @@ const LS='flow.v1';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!Array.isArray(S.plan))S=DEF();
-function migrate(){S.settings=S.settings||{sound:true};S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
+function migrate(){S.settings=S.settings||{sound:true};S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
 migrate();persist();
 let col=null,cloud=false,syncT=0;
 const queue=new Map();let writing=false;
@@ -792,7 +792,7 @@ function exCard(e,i){
   const last=lastOf(e.name),prev=last?last.sets:[];
   const full=e.sets.length&&e.sets.every(s=>s.done);
   const upr=e.sets.find(s=>s.up&&!s.done),up=!!upr;
-  return `<section class="card ex${full?' full':''}" data-e="${i}"><div class="exh"><div class="sp"><h3>${esc(e.name)}${full?`<span class="badge">${CHECK}</span>`:''}</h3><p>${esc(e.target||'')} · rust ${fmtRest(e.rest||150)}${up?` · <span style="color:var(--ct);font-weight:600">+${fN(upr&&upr.inc||0)} kg</span>`:''}</p></div><button class="ib" data-a="swap" data-e="${i}" aria-label="Oefening aanpassen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button></div>
+  return `<section class="card ex${full?' full':''}${S.active&&S.active.ex.findIndex(x=>x.sets.some(y=>!y.done))===i?' now':''}" data-e="${i}"><div class="exh"><div class="sp"><h3>${esc(e.name)}${full?`<span class="badge">${CHECK}</span>`:''}</h3><p>${esc(e.target||'')} · rust ${fmtRest(e.rest||180)}${up?` · <span style="color:var(--ct);font-weight:600">+${fN(upr&&upr.inc||0)} kg</span>`:''}</p></div><button class="ib" data-a="swap" data-e="${i}" aria-label="Oefening aanpassen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button></div>
   <div class="sr hd"><span style="text-align:center">Set</span><span>Vorige</span><span style="text-align:center">kg</span><span style="text-align:center">Reps</span><span></span></div>
   ${e.sets.map((s,j)=>setRow(s,j,prev[j])).join('')}
   <button class="addset" data-a="addset" data-e="${i}">+ Set toevoegen</button></section>`;
@@ -801,7 +801,8 @@ function setRow(s,j,p){
   const c=s.sug&&!s.done?' sug':'';
   return `<div class="sr${s.done?' done':''}" data-s="${j}"><span class="n">${j+1}</span><span class="pv">${p?fN(p.kg)+' × '+p.reps:'–'}</span><input class="kg${c}" inputmode="decimal" aria-label="Gewicht set ${j+1}" value="${esc(s.kg)}" placeholder="kg"><input class="rp${c}" inputmode="numeric" aria-label="Herhalingen set ${j+1}" value="${esc(s.reps)}" placeholder="reps"><button class="ck" data-a="ck" aria-label="Set afvinken">${CHECK}</button></div>`;
 }
-function updRing(){const{t,d}=prog(),r=$('#pring');if(!r)return;r.querySelector('.fg').style.strokeDashoffset=100-(t?d/t*100:0);const sp=r.querySelector('span');sp.textContent=d+'/'+t;if(!RM.matches)sp.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'})}
+function markNow(){if(!S.active)return;const i=S.active.ex.findIndex(x=>x.sets.some(y=>!y.done));document.querySelectorAll('.ex[data-e]').forEach(c=>c.classList.toggle('now',+c.dataset.e===i))}
+function updRing(){markNow();const{t,d}=prog(),r=$('#pring');if(!r)return;r.querySelector('.fg').style.strokeDashoffset=100-(t?d/t*100:0);const sp=r.querySelector('span');sp.textContent=d+'/'+t;if(!RM.matches)sp.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'})}
 function refreshCard(i){const old=document.querySelector(`.ex[data-e="${i}"]`);if(!old)return;const t=document.createElement('div');t.innerHTML=exCard(S.active.ex[i],i);old.replaceWith(t.firstElementChild);placeStp(false)}
 
 function vPlan(){
@@ -1012,7 +1013,7 @@ function check(row){
   const full=e.sets.every(x=>x.done),all=S.active.ex.every(x=>x.sets.every(y=>y.done));
   if(full){setTimeout(()=>{if(!S.active)return;refreshCard(ei);const c=document.querySelector(`.ex[data-e="${ei}"]`);if(c&&!RM.matches)c.animate([{transform:'scale(1)'},{transform:'scale(1.025)'},{transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'});snd.done();
     const nxt=document.querySelector(`.ex[data-e="${S.active.ex.findIndex((x,i)=>i>ei&&x.sets.some(y=>!y.done))}"]`);if(nxt&&!all)setTimeout(()=>nxt.scrollIntoView({behavior:'smooth',block:'start'}),500)},420)}
-  if(all){toast('Alles gedaan. Rond je training af!');stopTimer()}else startTimer(e.rest||150,e.name);
+  if(all){toast('Alles gedaan. Rond je training af!');stopTimer()}else startTimer(e.rest||180,e.name);
 }
 
 document.addEventListener('click',ev=>{
@@ -1088,7 +1089,7 @@ document.addEventListener('click',ev=>{
   }
   else if(a==='goaldel'){if(b.dataset.sure){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false)}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
   else if(a==='fxtest'){snd.goal();const ua=navigator.userAgent,m=ua.match(/OS (\d+)_/),ios=/iPhone|iPad/.test(ua),v=m?+m[1]:0;const x=audio();
-    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 13'}
+    $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')+' · versie 14'}
   else if(a==='vol'){S.settings.vol=+b.dataset.v;save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(AU)AU.mst.gain.value=VOL[S.settings.vol];snd.done()}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
