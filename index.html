@@ -158,6 +158,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .fld{display:grid;gap:6px;margin-bottom:12px;font-size:14px;font-weight:600;color:var(--mut)}
 .inp,.fld input,.fld select{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card2);padding:0 14px;font-size:16px;color:var(--ink);font-weight:500}
 .stack{display:grid;gap:10px}
+.fld textarea{width:100%;min-height:150px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:12px 14px;font:500 16px/1.45 Inter,system-ui,sans-serif;resize:vertical}
+.fld textarea:focus{outline:0;border-color:var(--c)}
+.impv{display:grid;gap:6px;margin:4px 0 12px}.impv>div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);animation:up .4s var(--ease) both;animation-delay:calc(var(--i)*35ms)}
+.impv b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.impv span{font-size:13px;color:var(--mut);white-space:nowrap}
+.impv .mg{font-size:11px;font-weight:700;color:var(--ct);background:color-mix(in srgb,var(--c) 16%,transparent);padding:3px 8px;border-radius:99px}
 .sw{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;text-align:left}
 .sw .tg{width:52px;height:32px;border-radius:99px;background:var(--card2);border:1px solid var(--line);position:relative;transition:background .3s}
 .sw .tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .45s var(--spring)}
@@ -316,6 +321,7 @@ const COMPOUND=/press|row|pulldown|pull-up|pullup|chin|squat|deadlift|dip|lunge|
 const restFor=r=>180;
 const MGS=['Borst','Rug','Schouders','Biceps','Triceps','Benen','Buik','Overig'];
 function mgGuess(n){n=String(n||'').toLowerCase();
+  if(/leg raise|knee raise|hanging/.test(n))return'Buik';if(/calf|romanian|\brdl\b|stiff.?leg|good ?morning|hip thrust|glute/.test(n))return'Benen';
   if(/shoulder|lateral|raise|delt|rear|reverse pec|face pull|upright|military|ohp/.test(n))return'Schouders';
   if(/curl/.test(n)&&!/leg curl|hamstring/.test(n))return'Biceps';
   if(/tricep|pushdown|extension|dip|close-grip|skull/.test(n)&&!/leg ext|back ext/.test(n))return'Triceps';
@@ -336,7 +342,7 @@ const LS='flow.v1';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!Array.isArray(S.plan))S=DEF();
-function migrate(){S.settings=S.settings||{sound:true};if(!S.settings.loud2){S.settings.loud=false;S.settings.loud2=true}S.prs=S.prs||[];S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
+function migrate(){S.settings=S.settings||{sound:true};if(!S.settings.loud2){S.settings.loud=false;S.settings.loud2=true}S.prs=S.prs||[];S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(!S.settings.mg3){const fx=e=>{if(/calf|romanian|\brdl\b|leg raise|hanging|hip thrust/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg3=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
 migrate();persist();
 let col=null,cloud=false,syncT=0;
 const queue=new Map();let writing=false;
@@ -814,7 +820,7 @@ function vPlan(){
   return S.plan.map(d=>d._ed?planEdit(d):`<div class="card pd" style="${palStyle(d)}"><div class="row"><span class="dot">${esc((WD[d.wd]||'?').slice(0,2))}</span><div class="sp"><div class="sm" style="color:var(--ct);font-weight:600">${esc(WD[d.wd]||'Geen vaste dag')}</div><h2 style="font-size:21px;font-weight:600">${esc(d.name)}</h2></div><button class="ib" data-a="copyday" data-d="${d.id}" aria-label="Kopieer naar andere dag"><svg class="i" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg></button><button class="btn" style="min-height:44px;padding:0 16px" data-a="edit" data-d="${d.id}">Bewerk</button></div>
     ${d.tag?`<div style="margin-top:12px"><span class="tag">${esc(d.tag)}</span></div>`:''}
     <ul class="exl">${d.ex.map(e=>`<li><span class="sp">${esc(e.name)}</span><span>${e.sets} × ${esc(e.reps)} · ${fmtRest(e.rest)}</span></li>`).join('')}</ul></div>`).join('')
-  +`<button class="btn w" data-a="addday">+ Trainingsdag toevoegen</button>`;
+  +`<div class="stack"><button class="btn pri w" data-a="impnew"><svg class="i" viewBox="0 0 24 24" style="margin-right:8px"><path d="M4 7V5.5A1.5 1.5 0 0 1 5.5 4H7M17 4h1.5A1.5 1.5 0 0 1 20 5.5V7M20 17v1.5a1.5 1.5 0 0 1-1.5 1.5H17M7 20H5.5A1.5 1.5 0 0 1 4 18.5V17M8 9h8M8 12h8M8 15h5"/></svg>Schema maken uit tekst of foto</button><button class="btn w" data-a="addday">+ Trainingsdag toevoegen</button></div>`;
 }
 function planEdit(d){
   const rests=[45,60,75,90,120,150,180,240];
@@ -936,7 +942,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=17;
+const APP_VERSION=18;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
   try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APP_VERSION=(\d+);/);const v=m?+m[1]:0;
@@ -976,6 +982,59 @@ function prNewSheet(n){const b=n?prBest(prGroups()[n]||[]):null;
    ${b?`<p class="sm mut" style="margin:10px 0 0">Huidige beste: ${fN(b.kg)} kg × ${b.reps} (${fD(b.date)})</p>`:''}
    <button class="btn pri w" style="margin-top:14px" data-a="prsave">Opslaan</button>`)}
 function prAdd(name,kg,reps,date,src){const l=prGroups()[name]||[],old=prBest(l),x={id:uid(),name,kg,reps,date,ts:Date.now(),src};S.prs.push(x);save();return prBetter(x,old)&&!!old}
+/* ================= schema maken uit tekst / foto ================= */
+const WDRX=[/zondag|sunday|\bzo\b|\bsun\b/,/maandag|monday|\bma\b|\bmon\b/,/dinsdag|tuesday|\bdi\b|\btue\b/,/woensdag|wednesday|\bwo\b|\bwed\b/,/donderdag|thursday|\bdo\b|\bthu\b/,/vrijdag|friday|\bvr\b|\bfri\b/,/zaterdag|saturday|\bza\b|\bsat\b/];
+function parsePlan(txt){const out={title:'',wd:null,ex:[]};const R2=r=>r.replace(/\s*[-–—]\s*/,'-');
+  const lines=String(txt||'').split(/\r?\n/).map(l=>l.replace(/^\s*(?:\d{1,2}[.)]|[-•*·–—>▪●◦]|\[\s?\])\s*/,'').replace(/\s+/g,' ').trim()).filter(l=>/[a-zA-Z]{2}/.test(l));
+  lines.forEach((l,li)=>{let low=l.toLowerCase(),sets=null,reps=null,rest=null,t=' '+l+' ';
+    const cut=m=>{t=t.replace(m,' ')};let m;
+    if(m=t.match(/(\d{1,2}):(\d{2})\s*(?:min)?/i)){rest=+m[1]*60+ +m[2];cut(m[0])}
+    else if(m=t.match(/(?:rust|rest|pauze)?\s*[:\-]?\s*(\d+(?:[.,]5)?)\s*(?:min(?:uten|uut)?|m)\b\.?\s*(?:rust|rest|pauze)?/i)){rest=Math.round(parseFloat(m[1].replace(',','.'))*60);cut(m[0])}
+    else if((m=t.match(/(?:rust|rest|pauze)?\s*[:\-]?\s*(\d{2,3})\s*(?:sec(?:onden)?|s)\b\.?\s*(?:rust|rest|pauze)?/i))&&+m[1]>=20){rest=+m[1];cut(m[0])}
+    t=t.replace(/\b(?:rust|rest|pauze)\b\s*:?/ig,' ');
+    if(m=t.match(/(\d{1,2})\s*(?:x|×|\*)\s*(\d{1,3}(?:\s*[-–—]\s*\d{1,3})?)/i)){sets=+m[1];reps=R2(m[2]);cut(m[0])}
+    else if(m=t.match(/(\d{1,2})\s*(?:sets?|series?|setjes)\b[^\d\n]{0,14}?(\d{1,3}(?:\s*[-–—]\s*\d{1,3})?)\s*(?:reps?|herhalingen|herh\.?|x)?/i)){sets=+m[1];reps=R2(m[2]);cut(m[0])}
+    else if(m=t.match(/(\d{1,3}(?:\s*[-–—]\s*\d{1,3})?)\s*(?:reps?|herhalingen|herh\.?)\b[^\d\n]{0,14}?(\d{1,2})\s*(?:sets?|series?)/i)){reps=R2(m[1]);sets=+m[2];cut(m[0])}
+    else{if(m=t.match(/(\d{1,2})\s*(?:sets?|series?|setjes)\b/i)){sets=+m[1];cut(m[0])}
+      if(m=t.match(/(\d{1,3}(?:\s*[-–—]\s*\d{1,3})?)\s*(?:reps?|herhalingen|herh\.?)\b/i)){reps=R2(m[1]);cut(m[0])}
+      if(sets==null&&reps==null&&(m=t.match(/\s(\d{1,2})\s+(\d{1,3}\s*[-–—]\s*\d{1,3}|\d{1,3})\s*$/))&&+m[1]<=10){sets=+m[1];reps=R2(m[2]);cut(m[0])}}
+    let name=t.replace(/\b(?:sets?|reps?|herhalingen|series)\b/ig,' ').replace(/[|:;,()\[\]]+/g,' ').replace(/\s+/g,' ').replace(/^[\s\-–—.]+|[\s\-–—.]+$/g,'').trim();
+    const hasNum=sets!=null||reps!=null||rest!=null;
+    const wdi=WDRX.findIndex(r=>r.test(low));
+    const isTitle=!hasNum&&out.ex.length===0&&lines.length>1&&(wdi>=0||/:$/.test(l)||li===0&&(/\b(day|dag|training|workout|upper|lower|full ?body)\b|&|\+/i.test(l)||/^(push|pull|legs?|benen|borst|rug|chest|back|arms?|shoulders?)( day| dag)?$/i.test(l)));
+    if(isTitle){if(wdi>=0&&out.wd==null)out.wd=wdi;let tt=l;if(wdi>=0)tt=tt.replace(new RegExp(WDRX[wdi].source,'ig'),'');tt=tt.replace(/[:\-–—|]+/g,' ').replace(/\s+/g,' ').trim();if(tt.length>1)out.title=tt;return}
+    if(!hasNum&&/^((exercises?|oefening(en)?|sets?|reps?|rust|rest|naam|name|tempo|rpe|notes?|notities|kg|gewicht|herhalingen)\s*)+$/i.test(name))return;
+    if(!/[a-zA-Z]{2}/.test(name)){const pv=out.ex[out.ex.length-1];if(pv&&hasNum){if(sets!=null&&pv.d)pv.sets=sets;if(reps!=null&&pv.d)pv.reps=reps;if(rest!=null)pv.rest=rest;pv.d=false}return}
+    name=name.charAt(0).toUpperCase()+name.slice(1);
+    out.ex.push({name,sets:Math.max(1,Math.min(10,sets||3)),reps:reps||'8-12',rest,d:sets==null&&reps==null})});
+  return out}
+let impConf=null;
+function impSheet(){impConf=null;impPrev.wdSet=0;const wd=new Date().getDay();
+  openSheet(`<h2>Schema maken</h2>
+   <p class="mut" style="margin:-4px 0 14px">Typ of plak je oefeningen, één per regel. Sets en reps mogen erbij in elke vorm (4x6-8, 3 sets 10-12, ...). Zonder sets en reps wordt het 3 × 8-12.</p>
+   <div class="two"><label class="fld" style="margin:0">Naam<input id="imn" placeholder="bijv. Push"></label><label class="fld" style="margin:0">Dag<select id="imw">${[1,2,3,4,5,6,0].map(i=>`<option value="${i}"${i===wd?' selected':''}>${WD[i]}</option>`).join('')}<option value="-1">Geen vaste dag</option></select></label></div>
+   <button class="btn w" data-a="imfoto" style="margin-top:12px"><svg class="i" viewBox="0 0 24 24" style="margin-right:8px"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.2-2h5l1.2 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>Foto of screenshot kiezen</button>
+   <input type="file" id="imf" accept="image/*" hidden><p class="sm mut" id="imst" style="margin:8px 2px 0;min-height:1em"></p>
+   <label class="fld" style="margin-top:6px">Oefeningen<textarea id="imt" rows="7" placeholder="Bench press 4x6-8&#10;Incline dumbbell press 3x8-10&#10;Cable fly 3 sets 12-15&#10;Lateral raise&#10;Triceps pushdown 3x10 rust 2 min"></textarea></label>
+   <div class="impv" id="impv"></div>
+   <p class="sm mut" style="margin:0 2px 14px">Tip: op iPhone kun je in Foto's tekst op een foto aanraken, selecteren en kopiëren. Dat is vaak nog nauwkeuriger dan de foto hier laten lezen.</p>
+   <div id="imbtn"><button class="btn pri w" data-a="imsave">Maak schema</button></div>`);
+  $('#imt').addEventListener('input',impPrev);$('#imw').addEventListener('change',()=>{impConf=null;impBtn()});
+  $('#imf').addEventListener('change',e=>{const f=e.target.files[0];if(f)impOcr(f);e.target.value=''})}
+function impPrev(){const r=parsePlan($('#imt').value),v=$('#impv');if(!v)return;
+  if(r.title&&!$('#imn').value)$('#imn').placeholder=r.title;
+  if(r.wd!=null&&!impPrev.wdSet){$('#imw').value=String(r.wd);impPrev.wdSet=1}
+  v.innerHTML=r.ex.length?`<div class="sm mut" style="background:none;border:0;padding:4px 2px 0">${r.ex.length} ${r.ex.length===1?'oefening':'oefeningen'} gevonden</div>`+r.ex.map((e,i)=>`<div style="--i:${i}"><b>${esc(e.name)}</b><span class="mg">${mgGuess(e.name)}</span><span>${e.sets} × ${esc(e.reps)}${e.rest?' · '+fmtRest(e.rest):''}</span></div>`).join(''):'';impConf=null;impBtn()}
+function impBtn(){const b=$('#imbtn');if(!b)return;const w=+$('#imw').value,ex=S.plan.filter(d=>d.wd===w&&w>=0);
+  b.innerHTML=impConf&&ex.length?`<p class="sm" style="margin:0 2px 10px">Op ${WD[w].toLowerCase()} staat al <b>${ex.map(d=>esc(d.name)).join(', ')}</b>. Wat wil je?</p><div class="row"><button class="btn sp" data-a="imsave" data-m="add">Erbij zetten</button><button class="btn pri sp" data-a="imsave" data-m="rep">Vervangen</button></div>`:`<button class="btn pri w" data-a="imsave">Maak schema</button>`}
+let tessP=null;
+function loadTess(){return tessP=tessP||new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='ocr/tesseract.min.js';sc.onload=ok;sc.onerror=()=>{tessP=null;no()};document.head.appendChild(sc)})}
+async function impOcr(f){const st=$('#imst'),set=t=>{if(st)st.textContent=t};set('Foto lezen…');
+  try{await loadTess();const w=await Tesseract.createWorker('eng',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/',langPath:'ocr/',logger:m=>{if(m.status==='recognizing text')set('Foto lezen… '+Math.round(m.progress*100)+'%');else if(/load/.test(m.status))set('Tekstherkenning laden…')}});
+    const {data}=await w.recognize(f);await w.terminate();const t=(data.text||'').trim();
+    if(!t){set('Geen tekst gevonden. Probeer een scherpere foto of typ het lijstje.');return}
+    const ta=$('#imt');if(!ta)return;ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+t;impPrev();set('Klaar. Check de lijst hieronder en pas de tekst aan waar nodig.');snd.done()}
+  catch(e){set('Foto lezen lukte niet. Check je internet (eerste keer) of typ het lijstje.')}}
 function settingsSheet(){
   openSheet(`<h2>Instellingen</h2>
    <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen en piep na je rust, feestje bij een record</span></span><span class="tg"></span></button>
@@ -1146,6 +1205,15 @@ document.addEventListener('click',ev=>{
     const up=prAdd(n,kg,r,d,'man');closeSheet();render(false);if(up){confetti();snd.win();vib([30,50,30]);toast('Nieuwe PR!')}else{snd.done();toast('PR opgeslagen')}}
   else if(a==='pradd'){if(b.dataset.done)return;prAdd(b.dataset.n,+b.dataset.kg,+b.dataset.r,b.dataset.d,'ses');b.dataset.done=1;b.textContent='In je PR\'s ✓';b.classList.add('pri');snd.done();if(tab==='prog')render(false)}
   else if(a==='prdel'){if(b.dataset.sure){const x=S.prs.find(y=>y.id===b.dataset.id);S.prs=S.prs.filter(y=>y.id!==b.dataset.id);save();render(false);if(x)prSheet(x.name)}else{b.dataset.sure=1;b.classList.add('danger');b.style.background='color-mix(in srgb,#ff6b6b 25%,transparent)';toast('Tik nog een keer om te verwijderen')}}
+  else if(a==='impnew')impSheet();
+  else if(a==='imfoto')$('#imf').click();
+  else if(a==='imsave'){const r=parsePlan($('#imt').value);if(!r.ex.length){const t=$('#imt');t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake');toast('Zet eerst oefeningen in de lijst');return}
+    const w=+$('#imw').value,ex=S.plan.filter(d=>d.wd===w&&w>=0),m=b.dataset.m;
+    if(ex.length&&!m){impConf=1;impBtn();return}
+    const used=new Set(S.plan.map(d=>d.col||0));let col=0;while(used.has(col)&&col<PAL.length-1)col++;
+    const d={id:uid(),name:$('#imn').value.trim()||r.title||'Training '+(w>=0?WD[w]:''),tag:'',wd:w,col:m==='rep'&&ex[0]?ex[0].col:col,ex:r.ex.map(e=>{const x=mk(e.name,e.sets,e.reps);if(e.rest)x.rest=e.rest;return x})};
+    if(m==='rep'){const i=S.plan.indexOf(ex[0]);S.plan=S.plan.filter(x=>!ex.includes(x));S.plan.splice(Math.max(0,Math.min(i,S.plan.length)),0,d)}else S.plan.push(d);
+    save();closeSheet();prevTab=tab;tab='plan';render();setTimeout(()=>{const pd=[...document.querySelectorAll('.pd')][S.plan.indexOf(d)];if(pd){scrollTo({top:pd.getBoundingClientRect().top+scrollY-96,behavior:'smooth'});if(!RM.matches)pd.animate([{transform:'scale(.94)',opacity:0},{transform:'none',opacity:1}],{duration:550,easing:'cubic-bezier(.34,1.56,.5,1)'})}},80);toast('Schema gemaakt'+(w>=0?' voor '+WD[w].toLowerCase():''));confetti();snd.win();vib([30,50,30])}
   else if(a==='vol'){S.settings.vol=+b.dataset.v;save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(AU)AU.mst.gain.value=VOL[S.settings.vol];snd.done()}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
