@@ -218,8 +218,8 @@ textarea.inp{min-height:110px;padding:12px;font:13px/1.4 ui-monospace,monospace}
 .sum b{display:block;font:700 26px Sora,sans-serif}
 .pr{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--c) 14%,transparent);margin-bottom:8px;animation:up .6s var(--ease) both;animation-delay:calc(.5s + var(--i)*110ms)}
 .pr b{margin-left:auto;white-space:nowrap}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));z-index:50;transform:translate(-50%,-160%);background:var(--cardS);border:1px solid var(--line);box-shadow:var(--shadow);padding:11px 18px;border-radius:16px;font-weight:600;font-size:14px;transition:transform .5s var(--spring)}
-.toast.on{transform:translate(-50%,0)}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));z-index:50;transform:translate(-50%,-160%);visibility:hidden;opacity:0;background:var(--cardS);border:1px solid var(--line);box-shadow:var(--shadow);padding:11px 18px;border-radius:16px;font-weight:600;font-size:14px;transition:transform .5s var(--spring),opacity .3s,visibility 0s .5s}
+.toast.on{transform:translate(-50%,0);visibility:visible;opacity:1;transition:transform .5s var(--spring),opacity .2s,visibility 0s}
 .bar{position:relative;height:12px;border-radius:99px;background:var(--card2);overflow:hidden;margin:10px 0 8px}
 .bar i{position:absolute;inset:0;width:var(--w);border-radius:99px;background:linear-gradient(90deg,var(--c),var(--c2));transform-origin:left;animation:grow 1.3s var(--ease) both;animation-delay:calc(.2s + var(--i,0)*120ms)}
 .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1.4s infinite}
@@ -241,6 +241,8 @@ textarea.inp{min-height:110px;padding:12px;font:13px/1.4 ui-monospace,monospace}
 .mini .fn{font-size:30px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mrow{display:grid;grid-template-columns:5.6em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:10px}.mrow>b{font-size:15px;padding-bottom:15px}.mrow.fld{gap:8px}
+.ovf{width:100%;height:auto;display:block;margin-top:4px;overflow:visible}.ovf .nt{fill:var(--card2);stroke:var(--line);stroke-width:1}.ovf .ln{stroke:var(--c);stroke-width:1;opacity:.55;fill:none}.ovf .dt{fill:var(--c)}.ovf text{fill:var(--ink);font:600 12px Inter,system-ui,sans-serif}.ovf .n{fill:var(--mut);font-size:11px;font-weight:500}.ovf .v{font-size:14px;font-weight:700}.ovf .d{fill:var(--c2);font-size:11px;font-weight:600}.ovf .on .v{fill:var(--c)}.ovf g[data-a]{cursor:pointer}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;display:block;text-align:left;line-height:48px}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 .shareimg{width:100%;border-radius:18px;display:block;box-shadow:var(--shadow)}
@@ -322,7 +324,7 @@ const WD=['Zondag','Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterda
 const PAL=[['#14c99d','#2a6df4','#3cf0c4'],['#2a9df4','#5b4ff0','#6cc4ff'],['#12b5d4','#2f5ff0','#4fe0ff'],['#7c5cff','#c04cf0','#b9a4ff']];
 const PALN=['Turquoise','Blauw','Cyaan','Violet'];
 const COMPOUND=/press|row|pulldown|pull-up|pullup|chin|squat|deadlift|dip|lunge|hip thrust|leg press|bench/i;
-const restFor=r=>180;
+const restFor=r=>(S&&S.settings&&S.settings.rest)||180;
 const MGS=['Borst','Rug','Schouders','Biceps','Triceps','Benen','Buik','Overig'];
 function mgGuess(n){n=String(n||'').toLowerCase();
   if(/leg raise|knee raise|hanging/.test(n))return'Buik';if(/calf|romanian|\brdl\b|stiff.?leg|good ?morning|hip thrust|glute/.test(n))return'Benen';
@@ -346,7 +348,7 @@ const LS='flow.v1';
 let S=null;
 try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!Array.isArray(S.plan))S=DEF();
-function migrate(){S.settings=S.settings||{sound:true};if(!S.settings.loud2){S.settings.loud=false;S.settings.loud2=true}S.prs=S.prs||[];S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(!S.settings.mg3){const fx=e=>{if(/calf|romanian|\brdl\b|leg raise|hanging|hip thrust/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg3=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
+function migrate(){S.settings=S.settings||{sound:true};if(!S.settings.loud2){S.settings.loud=false;S.settings.loud2=true}S.prs=S.prs||[];S.skips=S.skips||[];if(!S.settings.rest2){for(const d of S.plan||[])for(const e of d.ex)e.rest=120;S.settings.rest2=true}if(!S.settings.rest25){for(const d of S.plan||[])for(const e of d.ex)if(e.rest===120)e.rest=150;if(S.active)for(const e of S.active.ex)if(e.rest===120)e.rest=150;S.settings.rest25=true}if(!S.settings.rest3){const up=e=>{if(e.rest===150||e.rest===120)e.rest=180};for(const d of S.plan||[])d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);S.settings.rest3=true}if(!S.settings.mg2){const fx=e=>{if(e.mg==='Rug'&&/machin/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg2=true}if(!S.settings.mg3){const fx=e=>{if(/calf|romanian|\brdl\b|leg raise|hanging|hip thrust/i.test(e.name))e.mg=mgGuess(e.name)};for(const d of S.plan||[])d.ex.forEach(fx);for(const x of S.sessions||[])x.ex.forEach(fx);S.settings.mg3=true}if(S.settings.loud===undefined)S.settings.loud=true;if(S.settings.sound===undefined)S.settings.sound=true;S.goals=S.goals||[];S.meas=S.meas||[];if(!S.settings.meas2){for(const m of S.meas)if(m.arm!=null){if(m.arm_l==null)m.arm_l=m.arm;if(m.arm_r==null)m.arm_r=m.arm;delete m.arm}S.settings.meas2=true}S.bw=S.bw||[];for(const d of S.plan)for(const e of d.ex)if(!e.mg)e.mg=mgGuess(e.name)}
 migrate();persist();
 let col=null,cloud=false,syncT=0;
 const queue=new Map();let writing=false;
@@ -397,6 +399,9 @@ const ctOf=p=>isLight()?p[1]:p[2];
 function setPal(p){const r=document.documentElement.style;r.setProperty('--c',p[0]);r.setProperty('--c2',p[1]);r.setProperty('--ct',ctOf(p));waveCol=p}
 const palStyle=d=>{const p=pal(d);return `--c:${p[0]};--c2:${p[1]};--ct:${ctOf(p)}`};
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>render(false));
+function applyTheme(){const t=S.settings.theme,r=document.documentElement;if(t==='dark'||t==='light')r.dataset.theme=t;else delete r.dataset.theme;
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(!m.dataset.c)m.dataset.c=m.content;m.content=t==='dark'?'#050b1f':t==='light'?'#f3f1ff':m.dataset.c})}
+applyTheme();
 new MutationObserver(()=>render(false)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 function nextDay(){
   if(!S.plan.length)return null;const t=new Date().getDay();
@@ -536,25 +541,25 @@ const on=()=>S.settings.sound!==false;
 const N={C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880,C6:1046.5,D6:1174.66,E6:1318.5,G6:1568,A6:1760,C7:2093};
 const snd={
   tick(){if(!on())return;bell(N.E6,0,.10,.45,3.5,.9);bell(N.A6,.06,.08,.55,3.5,.7)},
-  untick(){if(!on())return;bell(N.A5,0,.07,.3,2,.6);bell(N.E5,.05,.06,.35,2,.6)},
+  untick(){if(!on())return;bell(N.C6,0,.08,.35,2,1.2);bell(N.A5,.06,.07,.4,2,1.2)},
   done(){if(!on())return;[N.C6,N.E6,N.G6,N.C7].forEach((f,i)=>bell(f,i*.065,.085,.7,3.5,.8))},
   beep(){[N.A5,N.A5,N.E6].forEach((f,i)=>bell(f,i*.26,.22,.9,2,1.6))},
   win(){if(!on())return;padChord([N.C5,N.E5,N.G5],0,1.8,.045);[N.C6,N.D6,N.E6,N.G6,N.A6,N.C7].forEach((f,i)=>bell(f,i*.075,.09,.9,3.5,.9));air(1200,6000,.6,.04,.1)},
   goal(){if(!on())return;padChord([N.C5,N.G5,N.E5*2],0,2.4,.05);[N.G5,N.C6,N.E6,N.G6,N.C7].forEach((f,i)=>bell(f,i*.11,.11,1.1,3.5,1));bell(N.E6*2,.65,.06,1.4,5,.5);air(800,7000,.9,.05,.05)},
-  tap(){if(!on())return;air(2500,900,.24,.035)},
-  soft(){if(!on())return;tok(1100,.06,.12);tok(2200,.02,.06)},
-  chip(){if(!on())return;tok(1500,.05,.1);bell(N.G6,.0,.025,.15,2,.3,0)},
+  tap(){if(!on())return;air(2500,900,.24,.035);bell(N.E6,0,.04,.28,2,.5,0)},
+  soft(){if(!on())return;tok(1100,.06,.18);bell(N.C6,0,.05,.32,2,.6,0)},
+  chip(){if(!on())return;tok(1500,.05,.16);bell(N.G6,0,.05,.32,2,.4,0)},
   pop(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+.003,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(380,t0);o.frequency.exponentialRampToValueAtTime(1150,t0+.07);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.09*G,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.11);o.connect(g);out(g,1);o.start(t0);o.stop(t0+.13);bell(N.G6,.05,.04,.35,3.5,.5)},
-  low(){if(!on())return;bell(N.G5/2,0,.12,.4,1.5,1.4);bell(N.D5/2,.08,.1,.5,1.5,1.2)},
-  close(){if(!on())return;air(2200,500,.26,.04);tok(700,.04,.12,.02)},
-  swoosh(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.type='sine';o.frequency.setValueAtTime(300,t0);o.frequency.exponentialRampToValueAtTime(900,t0+.18);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.07*G,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+.2);o.connect(g);out(g,0);o.start(t0);o.stop(t0+.22)},
+  low(){if(!on())return;bell(N.G5,0,.12,.4,1.5,2.6);bell(N.D5,.08,.1,.5,1.5,2.4)},
+  close(){if(!on())return;air(2200,500,.26,.04);tok(900,.05,.18,.02);bell(N.D6,.02,.04,.3,2,.5,0)},
+  swoosh(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.type='sine';o.frequency.setValueAtTime(420,t0);o.frequency.exponentialRampToValueAtTime(1260,t0+.18);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.07*G,t0+.03);g.gain.setValueAtTime(.07*G,t0+.11);g.gain.exponentialRampToValueAtTime(.0001,t0+.22);o.connect(g);const o2=a.createOscillator(),g2=a.createGain();o2.frequency.setValueAtTime(840,t0);o2.frequency.exponentialRampToValueAtTime(2520,t0+.18);g2.gain.value=.5;o2.connect(g2);g2.connect(g);out(g,0);o.start(t0);o.stop(t0+.24);o2.start(t0);o2.stop(t0+.24)},
   start(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+.005;
-    const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.35);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.35*G,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+.45);o.connect(g);out(g,0);o.start(t0);o.stop(t0+.5);
-    air(250,1800,.45,.05,0);padChord([65.41,98,130.81],.02,1.3,.06);bell(261.6,0,.12,.7,2,1.3);bell(392,.06,.08,.8,2,1)},
+    const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.35);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.12*G,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+.45);o.connect(g);out(g,0);o.start(t0);o.stop(t0+.5);
+    air(250,1800,.45,.05,0);padChord([65.41,98,130.81],.02,1.3,.06);bell(523.25,0,.12,.7,2,1.3);bell(784,.06,.08,.8,2,1);bell(1046.5,.12,.06,.8,2,.8)},
   count(){if(!on())return;bell(N.A6,0,.12,.25,1,1.5,0)}
 };
 /* elk geluid even hard: correctie per geluid (gemeten) */
-const NORM={"tick": 0.484, "untick": 0.955, "done": 0.339, "beep": 0.13, "win": 0.302, "goal": 0.226, "tap": 14.125, "soft": 32.734, "chip": 31.989, "pop": 1.38, "low": 1.585, "close": 8.128, "swoosh": 4.732, "start": 4.217, "count": 2.089};
+const NORM={"tick": 0.785, "untick": 2.066, "done": 0.432, "beep": 0.186, "win": 0.442, "goal": 0.351, "tap": 14.289, "soft": 9.772, "chip": 13.031, "pop": 2.511, "low": 2.239, "close": 14.455, "swoosh": 0.85, "start": 4.415, "count": 10.839};
 for(const k in snd){const f=snd[k];snd[k]=function(){G=NORM[k]||1;try{f()}finally{G=1}}}
 window.snd=snd;
 /* trillen. iPhone 18–26.4: label.click()-truc. iOS 26.5+: alleen een ECHTE tik op een <label> die aan een switch hangt.
@@ -909,34 +914,65 @@ function chart(el,pts,avg){
 }
 
 let bMode='kg';
-const BM={kg:['Gewicht','kg'],borst:['Borst','cm'],arm:['Arm','cm'],taille:['Taille','cm']};
-function bSeries(m){return m==='kg'?[...S.bw].sort((a,b)=>a.date<b.date?-1:1).map(x=>({date:x.date,v:x.kg})):[...S.meas].filter(x=>x[m]!=null).sort((a,b)=>a.date<b.date?-1:1).map(x=>({date:x.date,v:x[m]}))}
+const BM={kg:['Gewicht','kg'],borst:['Borst','cm'],taille:['Taille','cm'],heup:['Heup','cm'],arm:['Biceps','cm'],bb:['Bovenbeen','cm'],kuit:['Kuit','cm']};
+const PAIR={arm:1,bb:1,kuit:1},MK=['borst','taille','heup','arm_l','arm_r','bb_l','bb_r','kuit_l','kuit_r'];
+const byD=(a,b)=>a.date<b.date?-1:1;
+function sOf(k){return k==='kg'?[...S.bw].sort(byD).map(x=>({date:x.date,v:x.kg})):[...S.meas].filter(x=>x[k]!=null).sort(byD).map(x=>({date:x.date,v:x[k]}))}
+function bSeries(m){return PAIR[m]?sOf(m+'_l'):sOf(m)}
 function wkAvgLine(sr){const now=Date.now(),A=(a,b)=>{const w=sr.filter(x=>{const t=pYmd(x.date).getTime();return t>now-a*864e5&&t<=now-b*864e5});return w.length?w.reduce((s,x)=>s+x.v,0)/w.length:null},c=A(7,0),p=A(14,7);
   if(c==null||sr.length<3)return'';const df=p==null?null:Math.round((c-p)*10)/10;
   return `<div class="sm mut" style="margin-top:12px">Stippellijn = gemiddelde van 7 dagen · deze week gem. <b style="color:var(--ink)">${fN(Math.round(c*10)/10)} kg</b>${df==null?'':` · <b style="color:var(--ct)">${df>0?'+':''}${fN(df)} kg</b> t.o.v. vorige week`}</div>`}
+const sg=v=>(v>0?'+':'')+fN(Math.round(v*10)/10);
+/* lichaamsoverzicht: figuur met alle maten, nu + verschil sinds begin */
+function ovCard(){
+  const st=k=>{const r=sOf(k);if(!r.length)return null;const l=r[r.length-1];return{v:l.v,d:r.length>1?l.v-r[0].v:null}};
+  const B=120,sh=['<circle cx="50" cy="15" r="10"/>','<rect x="45" y="24" width="10" height="9" rx="3"/>','<ellipse cx="28" cy="41" rx="9" ry="8"/>','<ellipse cx="72" cy="41" rx="9" ry="8"/>','<rect x="34" y="34" width="32" height="20" rx="7"/>','<rect x="37" y="55" width="26" height="32" rx="6"/>','<ellipse cx="22" cy="59" rx="6.5" ry="11"/>','<ellipse cx="78" cy="59" rx="6.5" ry="11"/>','<rect x="15" y="72" width="9" height="25" rx="4.5"/>','<rect x="76" y="72" width="9" height="25" rx="4.5"/>','<rect x="36" y="88.5" width="28" height="12" rx="5"/>','<rect x="36" y="101" width="13.5" height="42" rx="6.5"/>','<rect x="50.5" y="101" width="13.5" height="42" rx="6.5"/>','<rect x="37.5" y="147" width="11" height="33" rx="5.5"/>','<rect x="51.5" y="147" width="11" height="33" rx="5.5"/>'];
+  // [sleutel, modus, naam, labelY, ankerX, ankerY, kant]
+  const L=[['borst','borst','Borst',22,38,44,0],['arm_l','arm','Biceps L',60,22,59,0],['heup','heup','Heup',98,37,94,0],['bb_l','bb','Bovenbeen L',136,43,120,0],['kuit_l','kuit','Kuit L',174,43,162,0],
+           ['kg','kg','Gewicht',4,57,13,1],['arm_r','arm','Biceps R',42,78,59,1],['taille','taille','Taille',80,62,72,1],['bb_r','bb','Bovenbeen R',136,57,120,1],['kuit_r','kuit','Kuit R',174,57,162,1]];
+  const lab=([k,m,n,y,ax,ay,r])=>{const x=st(k),u=k==='kg'?'kg':'cm',tx=r?246:96,an=r?'start':'end',lx=r?240:102;
+    return `<g data-a="bm" data-m="${m}" class="${m===bMode?'on':''}"><rect x="${r?236:0}" y="${y-4}" width="104" height="38" fill="transparent"/><path class="ln" d="M${lx} ${y+14}L${r?lx-6:lx+6} ${y+14}L${B+ax} ${ay}"/><circle class="dt" cx="${B+ax}" cy="${ay}" r="2.2"/>
+     <text class="n" x="${tx}" y="${y+8}" text-anchor="${an}">${n}</text><text x="${tx}" y="${y+25}" text-anchor="${an}"><tspan class="v">${x?fN(x.v):'–'}</tspan><tspan class="n"> ${x?u:''}</tspan>${x&&x.d!=null?`<tspan class="d"> ${sg(x.d)}</tspan>`:''}</text></g>`};
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Overzicht</b><span class="sm mut">nu · verschil sinds begin</span></div>
+   <svg class="ovf" viewBox="0 0 340 214" role="img" aria-label="Overzicht van je lichaamsmaten"><g transform="translate(${B} 0)">${sh.map(x=>x.replace(/^<(\w+)/,'<$1 class="nt"')).join('')}</g>${L.map(lab).join('')}</svg>
+   <p class="sm mut" style="margin:6px 0 0">Tik op een maat voor de grafiek.</p></div>`}
 function vBody(){
-  const sr=bSeries(bMode),last=sr[sr.length-1],first=sr[0],u=BM[bMode][1];
-  const d=last&&sr.length>1?last.v-first.v:null;
+  const P=!!PAIR[bMode],u=BM[bMode][1];
+  const sr=P?sOf(bMode+'_l'):sOf(bMode),sR=P?sOf(bMode+'_r'):[];
+  const last=sr[sr.length-1],first=sr[0],lR=sR[sR.length-1];
+  const d=last&&sr.length>1?last.v-first.v:null,dR=lR&&sR.length>1?lR.v-sR[0].v:null;
   const m=last?sr.filter(x=>pYmd(x.date)>=new Date(Date.now()-30*864e5)):[];
   const d30=m.length>1?last.v-m[0].v:null;
-  const sg=v=>(v>0?'+':'')+fN(Math.round(v*10)/10);
-  const lm=[...S.meas].sort((a,b)=>a.date<b.date?-1:1).pop()||{};
-  return `<div class="chips">${Object.entries(BM).map(([k,[n]])=>`<button data-a="bm" data-m="${k}" class="${k===bMode?'on':''}">${n}</button>`).join('')}</div>
-  <div class="card">${last?`<div class="big"><div><div class="fn"><span data-cu="${last.v}">${fN(last.v)}</span><small>${u}</small></div><div class="lb">${BM[bMode][0].toLowerCase()} · ${fD(last.date)}</div></div>
+  const lm=k=>{const r=sOf(k);return r.length?r[r.length-1].v:null};
+  const inp=(k,ph)=>{const v=lm(k);return `<input id="m_${k}" inputmode="decimal" placeholder="${v!=null?fN(v):ph}">`};
+  const any=P?(last||lR):last;
+  let stats='';
+  if(P&&any)stats=`<div class="big"><div><div class="fn">${last?`<span data-cu="${last.v}">${fN(last.v)}</span>`:'–'}<small>${u}</small></div><div class="lb">links${last?' · '+fD(last.date):''}</div></div>
+   <div><div class="fn">${lR?`<span data-cu="${lR.v}">${fN(lR.v)}</span>`:'–'}<small>${u}</small></div><div class="lb">rechts${lR?' · '+fD(lR.date):''}</div></div></div>
+   <div class="sm mut" style="margin-top:10px">Sinds begin: links <b style="color:var(--ink)">${d==null?'–':sg(d)+' '+u}</b> · rechts <b style="color:var(--ink)">${dR==null?'–':sg(dR)+' '+u}</b></div>
+   <div class="fig" id="bfig"></div><div class="sm mut" style="margin-top:10px">${sr.length>=2||sR.length<2?'Lijn = links · stippellijn = rechts':'Lijn = rechts · stippellijn = links'}</div>`;
+  else if(any)stats=`<div class="big"><div><div class="fn"><span data-cu="${last.v}">${fN(last.v)}</span><small>${u}</small></div><div class="lb">${BM[bMode][0].toLowerCase()} · ${fD(last.date)}</div></div>
    <div><div class="fn" style="font-size:clamp(26px,7vw,34px)">${d30==null?'–':sg(d30)}<small>${u}</small></div><div class="lb">laatste 30 dagen</div></div>
-   ${d!=null?`<div><div class="fn" style="font-size:clamp(26px,7vw,34px)">${sg(d)}<small>${u}</small></div><div class="lb">sinds ${fD(first.date)}</div></div>`:''}</div><div class="fig" id="bfig"></div>${bMode==='kg'?wkAvgLine(sr):''}`
+   ${d!=null?`<div><div class="fn" style="font-size:clamp(26px,7vw,34px)">${sg(d)}<small>${u}</small></div><div class="lb">sinds ${fD(first.date)}</div></div>`:''}</div><div class="fig" id="bfig"></div>${bMode==='kg'?wkAvgLine(sr):''}`;
+  const hist=P?[...new Set([...sr,...sR].map(x=>x.date))].sort().reverse().slice(0,8).map(dt=>{const x=S.meas.find(y=>y.date===dt)||{},f=v=>v==null?'–':fN(v);return{date:dt,t:`L ${f(x[bMode+'_l'])} · R ${f(x[bMode+'_r'])} ${u}`}})
+    :sr.slice(-8).reverse().map(x=>({date:x.date,t:`${fN(x.v)} ${u}`}));
+  return `${ovCard()}<div class="chips">${Object.entries(BM).map(([k,[n]])=>`<button data-a="bm" data-m="${k}" class="${k===bMode?'on':''}">${n}</button>`).join('')}</div>
+  <div class="card">${any?stats
    :`<div class="empty"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a5 5 0 0 1 8 0M12 12l2-3"/></svg><h2 style="font-size:22px">Nog niets ingevuld</h2><p class="mut">Vul hieronder je ${BM[bMode][0].toLowerCase()} in. Elke keer groeit de grafiek.</p></div>`}</div>
   ${bMode==='kg'?`<form class="card" id="bwf"><div class="two"><label class="fld" style="margin:0">Gewicht (kg)<input id="bwkg" inputmode="decimal" placeholder="${last?fN(last.v):'75,0'}"></label><label class="fld" style="margin:0">Datum<input id="bwd" type="date" value="${ymd(new Date())}"></label></div>
    <button class="btn pri w" style="margin-top:12px">Opslaan</button></form>`
-  :`<form class="card" id="msf"><div class="three"><label class="fld" style="margin:0">Borst<input id="m_borst" inputmode="decimal" placeholder="${lm.borst!=null?fN(lm.borst):'cm'}"></label><label class="fld" style="margin:0">Arm<input id="m_arm" inputmode="decimal" placeholder="${lm.arm!=null?fN(lm.arm):'cm'}"></label><label class="fld" style="margin:0">Taille<input id="m_taille" inputmode="decimal" placeholder="${lm.taille!=null?fN(lm.taille):'cm'}"></label></div>
+  :`<form class="card" id="msf"><b>Maten invullen</b><div class="three" style="margin-top:10px"><label class="fld" style="margin:0">Borst${inp('borst','cm')}</label><label class="fld" style="margin:0">Taille${inp('taille','cm')}</label><label class="fld" style="margin:0">Heup${inp('heup','cm')}</label></div>
+   <div class="mrow fld" style="margin:14px 0 -4px"><span></span><span>Links</span><span>Rechts</span></div>${[['arm','Biceps'],['bb','Bovenbeen'],['kuit','Kuit']].map(([k,n])=>`<div class="mrow"><b>${n}</b><label class="fld" style="margin:0" aria-label="${n} links">${inp(k+'_l','cm')}</label><label class="fld" style="margin:0" aria-label="${n} rechts">${inp(k+'_r','cm')}</label></div>`).join('')}
    <label class="fld" style="margin:12px 0 0">Datum<input id="msd" type="date" value="${ymd(new Date())}"></label>
-   <p class="sm mut" style="margin:8px 0 0">In centimeters. Vul in wat je gemeten hebt, de rest mag leeg blijven.</p>
+   <p class="sm mut" style="margin:8px 0 0">In centimeters. Vul in wat je gemeten hebt, de rest mag leeg blijven. Meet biceps aangespannen op het dikste punt, bovenbeen halverwege, kuit op het dikste punt.</p>
    <button class="btn pri w" style="margin-top:12px">Opslaan</button></form>`}
-  ${sr.length?`<div class="card"><ul class="hist">${sr.slice(-8).reverse().map(x=>`<li><span>${fD(x.date)}</span><span class="r"><b>${fN(x.v)} ${u}</b></span><button class="ib" data-a="delbw" data-d="${x.date}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul></div>`:''}
+  ${hist.length?`<div class="card"><ul class="hist">${hist.map(x=>`<li><span>${fD(x.date)}</span><span class="r"><b>${x.t}</b></span><button class="ib" data-a="delbw" data-d="${x.date}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul></div>`:''}
   ${bMode==='kg'&&!S.goals.some(g=>g.type==='bw')?`<button class="btn w" data-a="goalnewbw">+ Gewichtsdoel instellen</button>`:''}`;
 }
 function avg7(pts){return pts.map(p=>{const w=pts.filter(q=>q.x<=p.x&&q.x>p.x-7*864e5);return{x:p.x,y:w.reduce((a,q)=>a+q.y,0)/w.length,l:p.l}})}
-function drawBody(){const el=$('#bfig');if(!el)return;const pts=bSeries(bMode).map(x=>({x:pYmd(x.date).getTime(),y:x.v,l:x.date}));chart(el,pts,bMode==='kg'&&pts.length>2?avg7(pts):null)}
+function drawBody(){const el=$('#bfig');if(!el)return;const tp=sr=>sr.map(x=>({x:pYmd(x.date).getTime(),y:x.v,l:x.date}));
+  if(PAIR[bMode]){let a=tp(sOf(bMode+'_l')),b=tp(sOf(bMode+'_r'));if(a.length<2&&b.length>=2)[a,b]=[b,a];const x0=a.length?a[0].x:0,x1=a.length?a[a.length-1].x:0;b=b.filter(p=>p.x>=x0&&p.x<=x1);chart(el,a,b.length>1?b:null);return}
+  const pts=tp(sOf(bMode));chart(el,pts,bMode==='kg'&&pts.length>2?avg7(pts):null)}
 
 /* ================= sheets ================= */
 function openSheet(h){snd.tap();$('#pan').innerHTML='<div class="grabz" aria-label="Omlaag vegen om te sluiten"><div class="grab"></div></div>'+h;$('#sh').classList.add('on');const p=$('#pan');p.classList.remove('st');void p.offsetWidth;p.classList.add('st');[...p.children].forEach((el,i)=>el.style.setProperty('--i',i))}
@@ -958,7 +994,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=23;
+const APP_VERSION=24;
 const vstr=n=>(n/10).toFixed(1);
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1059,9 +1095,13 @@ function settingsSheet(){
    <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Let op: dan kan je muziek pauzeren en kan er tijdens je rust een muziekspeler op je vergrendelscherm en bij de camera verschijnen. Uit = geluid alleen als je belgeluid aan staat.</span></span><span class="tg"></span></button>
    <button class="sw${S.settings.vib!==false?' on':''}" data-a="vibt"><span class="sp"><b>Trillen</b><br><span class="sm mut">Op iPhone (iOS 18+) een tikje bij elke actie, op Android ook aan het eind van je rust</span></span><span class="tg"></span></button>
    <button class="btn w" data-a="fxtest" style="margin-top:10px">Test geluid en trillen</button><p class="mut sm" id="fxd" style="margin:8px 2px 0;min-height:1em"></p>
+   <div class="fld" style="margin:16px 0 4px">Standaard rusttijd<div class="seg" style="margin-top:8px;display:flex">${[90,120,150,180,240].map(v=>`<button data-a="rdef" data-v="${v}" class="${restFor()===v?'on':''}" style="flex:1">${fmtRest(v)}</button>`).join('')}</div></div>
+   <p class="sm mut" style="margin:6px 2px 16px">Geldt voor nieuwe oefeningen en voor oefeningen in je schema die nog op de oude standaard staan. Per oefening aanpassen kan nog steeds bij Schema.</p>
+   <div class="fld" style="margin:0 0 16px">Thema<div class="seg" style="margin-top:8px;display:flex">${[['auto','Automatisch'],['dark','Donker'],['light','Licht']].map(([k,n])=>`<button data-a="theme" data-v="${k}" class="${(S.settings.theme||'auto')===k?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
    ${updBox()}
    <div class="card" style="margin:12px 0;box-shadow:none"><b>Opslag</b><p class="mut sm" style="margin:6px 0 0">${cloud?'Je gegevens staan in je Claude-account en zijn ook op je andere toestellen.':'Je gegevens staan alleen op deze telefoon. Tik af en toe op Kopieer back-up en bewaar hem in je notities, dan raak je niets kwijt als je van telefoon wisselt.'}</p></div>
-   <div class="stack"><button class="btn w" data-a="copy">Kopieer back-up</button><button class="btn w" data-a="imp">Back-up terugzetten</button></div>`);
+   <div class="stack"><button class="btn w" data-a="copy">Kopieer back-up</button><button class="btn w" data-a="imp">Back-up terugzetten</button><button class="btn w" data-a="exp">Exporteer naar Excel / Numbers</button></div>
+   <button class="btn w danger" data-a="wipe" style="margin-top:22px">Alles wissen…</button>`);
 }
 function swapSheet(i){
   const e=i==null?null:S.active.ex[i];
@@ -1135,7 +1175,7 @@ function check(row){
   const full=e.sets.every(x=>x.done),all=S.active.ex.every(x=>x.sets.every(y=>y.done));
   if(full){setTimeout(()=>{if(!S.active)return;refreshCard(ei);const c=document.querySelector(`.ex[data-e="${ei}"]`);if(c&&!RM.matches)c.animate([{transform:'scale(1)'},{transform:'scale(1.025)'},{transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'});snd.done();
     const nxt=document.querySelector(`.ex[data-e="${S.active.ex.findIndex((x,i)=>i>ei&&x.sets.some(y=>!y.done))}"]`);if(nxt&&!all)setTimeout(()=>nxt.scrollIntoView({behavior:'smooth',block:'start'}),500)},420)}
-  if(all){toast('Alles gedaan. Rond je training af!');stopTimer()}else startTimer(e.rest||180,e.name);
+  if(all){toast('Alles gedaan. Rond je training af!');stopTimer()}else startTimer(e.rest||restFor(),e.name);
 }
 
 document.addEventListener('click',ev=>{
@@ -1190,8 +1230,8 @@ document.addEventListener('click',ev=>{
   else if(a==='delday'){if(b.dataset.sure){const id=b.closest('[data-pd]').dataset.pd;S.plan=S.plan.filter(d=>d.id!==id);save();render(false)}else{b.dataset.sure=1;b.textContent='Echt weg?'}}
   else if(a==='psel'){pSel=b.dataset.n;render(false);countUp($('#v'));const c=$('#pfig');if(c)c.scrollIntoView({block:'nearest'})}
   else if(a==='pm'){pMode=b.dataset.m;document.querySelectorAll('.seg button[data-a=pm]').forEach(x=>x.classList.toggle('on',x===b));charts.forEach(o=>o.disconnect());charts=[];drawProg()}
-  else if(a==='delbw'){if(bMode==='kg')S.bw=S.bw.filter(x=>x.date!==b.dataset.d);else{const m=S.meas.find(x=>x.date===b.dataset.d);if(m){delete m[bMode];if(m.borst==null&&m.arm==null&&m.taille==null)S.meas=S.meas.filter(x=>x!==m)}}save();render(false)}
-  else if(a==='bm'){bMode=b.dataset.m;render(false);countUp($('#v'))}
+  else if(a==='delbw'){if(bMode==='kg')S.bw=S.bw.filter(x=>x.date!==b.dataset.d);else{const m=S.meas.find(x=>x.date===b.dataset.d);if(m){if(PAIR[bMode]){delete m[bMode+'_l'];delete m[bMode+'_r']}else delete m[bMode];if(MK.every(k=>m[k]==null))S.meas=S.meas.filter(x=>x!==m)}}save();render(false)}
+  else if(a==='bm'){bMode=b.dataset.m;render(false);countUp($('#v'));const c=$('.chips button.on');if(c)c.parentNode.scrollTo({left:c.offsetLeft-c.parentNode.clientWidth/2+c.offsetWidth/2,behavior:RM.matches?'auto':'smooth'})}
   else if(a==='ses')sesSheet(b.dataset.id);
   else if(a==='share')doShare();
   else if(a==='sesdel'){if(b.dataset.sure){S.sessions=S.sessions.filter(x=>x.id!==b.dataset.id);delSes(b.dataset.id);save();closeSheet();render(false);toast('Training verwijderd')}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
@@ -1235,6 +1275,21 @@ document.addEventListener('click',ev=>{
   else if(a==='vol'){S.settings.vol=+b.dataset.v;save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(AU)AU.mst.gain.value=VOL[S.settings.vol];snd.done()}
   else if(a==='loud'){S.settings.loud=!S.settings.loud;b.classList.toggle('on',!!S.settings.loud);save();setSession();snd.tick()}
   else if(a==='vibt'){S.settings.vib=S.settings.vib===false;b.classList.toggle('on',S.settings.vib!==false);save();vib(20)}
+  else if(a==='rdef'){const nv=+b.dataset.v,ov=restFor();S.settings.rest=nv;const up=e=>{if(e.rest===ov||e.rest==null)e.rest=nv};for(const d of S.plan)d.ex.forEach(up);if(S.active)S.active.ex.forEach(up);save();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));toast('Standaard rust: '+fmtRest(nv))}
+  else if(a==='theme'){S.settings.theme=b.dataset.v==='auto'?undefined:b.dataset.v;save();applyTheme();b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
+  else if(a==='exp')openSheet(`<h2>Exporteren</h2><p class="mut">Je krijgt een CSV-bestand. Dat opent in Numbers, Excel of Google Sheets. Op iPhone kies je daarna bijvoorbeeld <b>Bewaar in Bestanden</b>, AirDrop of je mail.</p>
+   <div class="stack"><button class="btn pri w" data-a="expgo" data-k="tr">Trainingen (${S.sessions.length})</button><button class="btn w" data-a="expgo" data-k="li">Gewicht en maten</button></div>
+   <p class="sm mut" style="margin:12px 2px 0">Let op: een export is om te bekijken. Wil je je gegevens kunnen terugzetten, gebruik dan Kopieer back-up.</p>`);
+  else if(a==='expgo')exportCsv(b.dataset.k);
+  else if(a==='wipe')openSheet(`<h2>Alles wissen</h2><p class="mut">Dit haalt je trainingen, records, doelen, gewicht en maten van deze telefoon. Dat kun je <b>niet ongedaan maken</b>, behalve met een back-up.</p>
+   <button class="btn w" data-a="copy" style="margin:4px 0 14px">Eerst back-up kopiëren</button>
+   <button class="sw on" data-a="wkeep"><span class="sp"><b>Mijn schema bewaren</b><br><span class="sm mut">Je trainingsschema blijft staan, de rest gaat weg</span></span><span class="tg"></span></button>
+   <label class="fld" style="margin-top:14px">Typ WISSEN om te bevestigen<input id="wipet" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="WISSEN"></label>
+   <button class="btn w danger" data-a="wipego" id="wipego" disabled style="opacity:.4">Definitief wissen</button>`);
+  else if(a==='wkeep'){b.classList.toggle('on');b.querySelector('.sm').textContent=b.classList.contains('on')?'Je trainingsschema blijft staan, de rest gaat weg':'Ook je schema gaat weg, je begint helemaal opnieuw'}
+  else if(a==='wipego'){if(($('#wipet').value||'').trim().toUpperCase()!=='WISSEN')return;const keep=$('[data-a=wkeep]').classList.contains('on'),d=DEF();
+    for(const x of S.sessions)delSes(x.id);
+    S={...d,plan:keep?S.plan:d.plan,settings:S.settings};migrate();save();closeSheet();bMode='kg';tab='train';render();scrollTo({top:0});toast('Alles is gewist')}
   else if(a==='copy'){const t=JSON.stringify({...S,active:null});navigator.clipboard.writeText(t).then(()=>toast('Back-up gekopieerd. Plak hem in je notities.'),()=>openSheet(`<h2>Back-up</h2><p class="mut">Kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf.</p><textarea class="inp" readonly>${esc(t)}</textarea>`))}
   else if(a==='imp')openSheet(`<h2>Back-up terugzetten</h2><p class="mut">Plak je back-up hieronder. Dit vervangt alles wat nu in de app staat.</p><textarea class="inp" id="impt"></textarea><button class="btn pri w" style="margin-top:12px" data-a="impgo">Terugzetten</button>`);
   else if(a==='impgo'){try{const r=JSON.parse($('#impt').value);if(!Array.isArray(r.plan)||!Array.isArray(r.sessions))throw 0;S={...DEF(),...r,active:null};migrate();save();if(col){for(const s of S.sessions)saveSes(s)}closeSheet();render();toast('Back-up teruggezet')}catch(e){toast('Dit is geen geldige back-up')}}
@@ -1265,11 +1320,24 @@ document.addEventListener('submit',ev=>{
 document.addEventListener('submit',ev=>{
   if(ev.target.id!=='msf')return;ev.preventDefault();
   const d=$('#msd').value||ymd(new Date()),v={};let any=false;
-  for(const k of ['borst','arm','taille']){const n=num($('#m_'+k).value);if(n!=null&&n>5&&n<300){v[k]=n;any=true}}
-  if(!any){const i=$('#m_borst');i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake');return}
+  for(const k of MK){const n=num($('#m_'+k).value);if(n!=null&&n>5&&n<300){v[k]=n;any=true}}
+  if(!any){const i=$(PAIR[bMode]?'#m_'+bMode+'_l':'#m_'+bMode)||$('#m_borst');i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake');return}
   let m=S.meas.find(x=>x.date===d);if(!m){m={date:d};S.meas.push(m)}Object.assign(m,v);
   save();render(false);toast('Maten opgeslagen');snd.tick();vib(15);
 });
+document.addEventListener('input',ev=>{if(ev.target.id!=='wipet')return;const ok=ev.target.value.trim().toUpperCase()==='WISSEN',g=$('#wipego');g.disabled=!ok;g.style.opacity=ok?'':'.4'});
+function exportCsv(k){const c=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},n=v=>v==null?'':String(v).replace('.',',');
+  let rows;
+  if(k==='tr'){rows=[['Datum','Training','Oefening','Spiergroep','Set','Kg','Reps','Geschatte 1RM']];
+    for(const s of [...S.sessions].sort((a,b)=>a.ts-b.ts))for(const e of s.ex)e.sets.forEach((x,i)=>rows.push([s.date,s.name,e.name,e.mg||mgOf(e.name),i+1,n(x.kg),x.reps,n(Math.round(e1(x.kg,x.reps)*10)/10)]))}
+  else{rows=[['Datum','Gewicht (kg)',...MK.map(m=>({borst:'Borst',taille:'Taille',heup:'Heup',arm_l:'Biceps L',arm_r:'Biceps R',bb_l:'Bovenbeen L',bb_r:'Bovenbeen R',kuit_l:'Kuit L',kuit_r:'Kuit R'})[m]+' (cm)')]];
+    const ds=[...new Set([...S.bw.map(x=>x.date),...S.meas.map(x=>x.date)])].sort();
+    for(const d of ds){const w=S.bw.find(x=>x.date===d),m=S.meas.find(x=>x.date===d)||{};rows.push([d,n(w&&w.kg),...MK.map(q=>n(m[q]))])}}
+  if(rows.length<2){toast('Nog niets om te exporteren');return}
+  const txt='\ufeff'+rows.map(r=>r.map(c).join(';')).join('\r\n'),name=`flow-${k==='tr'?'trainingen':'lichaam'}-${ymd(new Date())}.csv`;
+  const file=new File([txt],name,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
+  const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Bestand gedownload')}
 addEventListener('resize',moveInd);
 /* trek je bovenaan omlaag (iOS-stuiter), dan verschijnt GO WITH THE FLOW */
 (()=>{const g=$('#gwtf');let raf=0;const up=()=>{raf=0;if(scrollY>=0){g.style.opacity='';g.style.transform='';return}const o=-scrollY;const k=Math.min(1,.25+o/140);g.style.opacity=k.toFixed(3);g.style.transform=`translateY(${(16*(1-k)).toFixed(1)}px) scale(${(.92+.08*k).toFixed(3)})`};
