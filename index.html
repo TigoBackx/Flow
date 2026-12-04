@@ -245,14 +245,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 .shareimg{width:100%;border-radius:18px;display:block;box-shadow:var(--shadow)}
 /* v7 */
-.hd2{display:flex;align-items:center;gap:10px}.hd2 h3{font-size:19px;font-weight:600;margin:0}
+.hd2{display:flex;align-items:center;gap:10px}.hd2 h3{font-size:19px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .ich{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:11px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ct);flex:none}.ich svg.i{width:18px;height:18px}
 .mi{display:flex;align-items:center;gap:12px}
 .flame svg{transform-origin:50% 85%;animation:flk 1.8s ease-in-out infinite}@keyframes flk{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.1) rotate(3deg)}}
 .tot{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.tot b{font:700 20px Sora,sans-serif}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center}.cal>b{font-size:11px;color:var(--mut);font-weight:600;padding-bottom:2px}
 .cd{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink);border:0;background:transparent;padding:0;font-family:inherit}
-.cd.fu{opacity:.3}.cd.td{box-shadow:inset 0 0 0 1.5px var(--ct)}
+.cd.fu{opacity:.3}.cd.pl{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent);color:var(--ct);font-weight:600}.cal{touch-action:pan-y}.cd.td{box-shadow:inset 0 0 0 1.5px var(--ct)}
 .cd.on{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;font-weight:700;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 35%,transparent);animation:cdin .55s cubic-bezier(.34,1.56,.5,1) backwards;animation-delay:calc(var(--i)*22ms)}
 @keyframes cdin{from{transform:scale(.3);opacity:0}}
 .miss{border-color:color-mix(in srgb,var(--c) 40%,var(--line))}
@@ -433,10 +433,17 @@ let calOff=0;
 function calCard(){const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+calOff,1),y=m.getFullYear(),mo=m.getMonth(),days=new Date(y,mo+1,0).getDate(),lead=(m.getDay()+6)%7,pre=`${y}-${pad(mo+1)}`,today=ymd(now);
   const by={};for(const s of S.sessions)if(s.date.slice(0,7)===pre)(by[+s.date.slice(8)]=by[+s.date.slice(8)]||[]).push(s);
   let cells='';for(let i=0;i<lead;i++)cells+='<span></span>';
-  for(let d=1;d<=days;d++){const ss=by[d],k=`${pre}-${pad(d)}`,td=k===today?' td':'';cells+=ss?`<button class="cd on${td}" data-a="ses" data-id="${ss[ss.length-1].id}" style="${palStyle(day(ss[0].dayId))};--i:${d}" aria-label="${fD(k)}: ${esc(ss[0].name)}">${d}</button>`:`<span class="cd${td}${k>today?' fu':''}">${d}</span>`}
+  for(let d=1;d<=days;d++){const ss=by[d],k=`${pre}-${pad(d)}`,td=k===today?' td':'',wd=new Date(y,mo,d).getDay(),pl=k>=today&&!ss?S.plan.find(x=>x.wd===wd):null;
+    cells+=ss?`<button class="cd on${td}" data-a="ses" data-id="${ss[ss.length-1].id}" style="${palStyle(day(ss[0].dayId))};--i:${d}" aria-label="${fD(k)}: ${esc(ss[0].name)}">${d}</button>`
+    :pl?`<span class="cd pl${td}" style="${palStyle(pl)}" title="${esc(pl.name)}">${d}</span>`:`<span class="cd${td}${k>today?' fu':''}">${d}</span>`}
   const n=Object.keys(by).length,nm=m.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});
-  return `<div class="card">${hd('cal',nm.charAt(0).toUpperCase()+nm.slice(1),`<button class="ib" data-a="calm" data-d="-1" aria-label="Vorige maand"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="ib" data-a="calm" data-d="1" aria-label="Volgende maand"${calOff>=0?' disabled style="opacity:.3"':''}><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`)}
-   <div class="cal"><b>ma</b><b>di</b><b>wo</b><b>do</b><b>vr</b><b>za</b><b>zo</b>${cells}</div><div class="sm mut" style="margin-top:10px">${n} ${n===1?'dag':'dagen'} getraind${n?' · tik op een dag voor details':''}</div></div>`}
+  const fut=calOff>0,pc=fut?S.plan.filter(x=>x.wd>=0).length:0;
+  return `<div class="card" id="calc">${hd('cal',nm.charAt(0).toUpperCase()+nm.slice(1),`<button class="ib" data-a="calm" data-d="-1" aria-label="Vorige maand"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="ib" data-a="calm" data-d="1" aria-label="Volgende maand"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`)}
+   <div class="cal"><b>ma</b><b>di</b><b>wo</b><b>do</b><b>vr</b><b>za</b><b>zo</b>${cells}</div><div class="row" style="margin-top:10px;align-items:center"><div class="sm mut sp">${fut?'Gepland volgens je schema · veeg om te bladeren':`${n} ${n===1?'dag':'dagen'} getraind${n?' · tik op een dag voor details':''}${calOff===0?' · open rondje = gepland':''}`}</div>${calOff?'<button class="btn" style="min-height:36px;padding:0 14px;font-size:13px" data-a="calm" data-d="0">Vandaag</button>':''}</div></div>`}
+function calGo(d,dir){calOff=d===0?0:calOff+d;const c=$('#calc');if(!c){render(false);return}const t=document.createElement('div');t.innerHTML=calCard();const n=t.firstElementChild;c.replaceWith(n);
+  if(!RM.matches&&dir){const g=n.querySelector('.cal');g.animate([{transform:`translateX(${dir*40}px)`,opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.2,.9,.25,1)'})}}
+(()=>{let x0=0,y0=0,on=false;document.addEventListener('touchstart',e=>{const c=e.target.closest&&e.target.closest('#calc .cal');on=!!c;if(on){x0=e.touches[0].clientX;y0=e.touches[0].clientY}},{passive:true});
+  document.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){const d=dx<0?1:-1;calGo(d,d);snd.swoosh();vib(10)}},{passive:true})})();
 /* gemiste trainingen deze week */
 function missed(){if(!S.sessions.length)return[];const m0=new Date();m0.setHours(0,0,0,0);const today=new Date(m0);m0.setDate(m0.getDate()-((m0.getDay()+6)%7));const ws=ymd(m0),first=S.sessions[0].date,res=[];
   for(const d of S.plan){if(!(d.wd>=0))continue;const dt=new Date(m0);dt.setDate(dt.getDate()+(d.wd+6)%7);if(dt>=today)continue;
@@ -947,7 +954,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=20;
+const APP_VERSION=21;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
   try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text(),m=t.match(/const APP_VERSION=(\d+);/);const v=m?+m[1]:0;
@@ -1146,7 +1153,7 @@ document.addEventListener('click',ev=>{
     save();closeSheet();refreshCard(i);toast(a==='sw2'?'Aangepast in je schema':'Aangepast voor vandaag');
   }
   else if(a==='swpick'){$('#swn').value=b.dataset.n;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
-  else if(a==='calm'){calOff=Math.min(0,calOff+(+b.dataset.d));render(false)}
+  else if(a==='calm'){const d=+b.dataset.d;calGo(d,d||(calOff>0?-1:1))}
   else if(a==='skipmiss'){S.skips.push(b.dataset.k);S.skips=S.skips.slice(-40);save();const c=b.closest('.card');if(c&&!RM.matches){c.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(40px)'}],{duration:300,easing:'ease-in'}).onfinish=()=>render(false)}else render(false);toast('Overgeslagen')}
   else if(a==='stp'){const row=b.closest('.sr'),ei=+row.closest('.ex').dataset.e,si=+row.dataset.s,e=A.ex[ei],st=e.sets[si],k=b.dataset.k,dd=+b.dataset.d,inp=row.querySelector(k==='kg'?'.kg':'.rp');
     if(k==='kg'){const base=num(inp.value)??num(st.kg)??0;st.kg=kgStr(Math.max(0,Math.round((base+dd*incFor(e.name))*100)/100));inp.value=st.kg}
