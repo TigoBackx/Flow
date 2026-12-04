@@ -492,7 +492,7 @@ function nextKg(name,kg,inc){if(DBL.test(name))return kg<10?Math.floor(kg)+1:Mat
 function incFor(name){
   const tops=[];for(const s of S.sessions){const e=s.ex.find(x=>x.name===name);if(e&&e.sets.length)tops.push(Math.max(...e.sets.map(x=>x.kg)))}
   for(let i=tops.length-1;i>0;i--){const d=Math.round((tops[i]-tops[i-1])*100)/100;if(d>0.01&&d<=20)return d}
-  return DBL.test(name)?2:BAR.test(name)?1.25:2.5;
+  return DBL.test(name)?2:2.5;
 }
 /* gewicht-suggestie: alle sets tot de bovenkant van je bereik gehaald = zwaarder */
 function plannedRows(pe){
@@ -1006,7 +1006,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=26;
+const APP_VERSION=27;
 const vstr=n=>(n/10).toFixed(1);
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1160,15 +1160,15 @@ function mgGap(){if(!S.sessions.length)return'';const first=Math.min(...S.sessio
   if(!out.length)return'';
   return `<div class="card miss"><div class="hd2">${ic('miss')}<div class="sp"><b>Even niet getraind</b><div class="sm mut">${out.map(([g,d])=>`${g} · ${d==null?'nog niet':d+' dagen'}`).join('<br>')}</div></div></div></div>`}
 /* ===== vastgelopen oefening: tip ===== */
-const roundKg=(n,kg)=>DBL.test(n)?(kg<10?Math.round(kg):Math.round(kg/2)*2):BAR.test(n)?Math.round(kg/1.25)*1.25:Math.round(kg/2.5)*2.5;
+const roundKg=(n,kg)=>DBL.test(n)?(kg<10?Math.round(kg):Math.round(kg/2)*2):Math.round(kg/2.5)*2.5;
 function stuckTip(e){const tops=[];for(const x of S.sessions){const q=x.ex.find(y=>y.name===e.name);if(q&&q.sets.length)tops.push(Math.max(...q.sets.map(z=>e1(z.kg,z.reps,e.name))))}
   if(tops.length<4)return'';const pb=Math.max(...tops.slice(0,-3));if(!tops.slice(-3).every(v=>v<=pb+.01))return'';
   const last=lastOf(e.name),top=last.sets.reduce((a,q)=>!a||q.kg>a.kg?q:a,null),bw=isBW(e.name);let alt='';try{const r=alts(e);if(r.out.length)alt=r.out[0]}catch(x){}
   const lk=bw||!top.kg?null:roundKg(e.name,top.kg*.9);
   return `<div class="tip">${ic('up')}<div class="sm"><b>Zit al 3 trainingen vast.</b> ${lk!=null?`Doe vandaag <b>${fN(lk)} kg</b> (10% lichter) met 2–3 reps meer, daarna weer opbouwen.`:`Zak vandaag langzaam (3 tellen omlaag) en doe er een set bij.`} Slaap en eten tellen ook mee.${alt?` Blijft het hangen? Wissel 3 weken naar <b>${esc(alt)}</b>.`:''}</div></div>`}
 /* ===== back-up: als bestand + herinnering elke 3 maanden ===== */
-function bkRem(){if(S.sessions.length<3)return'';const ref=S.settings.lastBackup||Math.min(...S.sessions.map(x=>x.ts||pYmd(x.date).getTime()));
-  if(Date.now()-ref<90*864e5||(S.settings.bkSnooze&&Date.now()<S.settings.bkSnooze))return'';
+function bkRem(){if(!S.sessions.length)return'';const ref=S.settings.lastBackup;
+  if((ref&&Date.now()-ref<90*864e5)||(S.settings.bkSnooze&&Date.now()<S.settings.bkSnooze))return'';
   return `<div class="card miss"><b>Tijd voor een back-up</b><p class="mut sm" style="margin:6px 0 12px">Je trainingen staan alleen op deze telefoon. Bewaar een back-up in Bestanden of iCloud Drive, dan raak je niets kwijt.</p><div class="two"><button class="btn pri w" data-a="bkfile">Bewaar nu</button><button class="btn w" data-a="bklater">Later</button></div></div>`}
 function shareOrDl(file,okMsg){if(navigator.canShare&&navigator.canShare({files:[file]}))return navigator.share({files:[file],title:file.name}).then(()=>true,()=>false);
   const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download=file.name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);if(okMsg)toast(okMsg);return Promise.resolve(true)}
