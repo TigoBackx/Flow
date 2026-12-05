@@ -79,8 +79,12 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - tab-drag op `#tabs`, en het verbergen van de tabbalk bij omlaag scrollen (`body.tbh`, alleen bij vinger- of muisscroll). Terugkomen: zodra de vinger >4 px omlaag beweegt (touchmove) of na 3 px omhoog scrollen, met een korte veer (0,38 s); wegschuiven rustig (0,5 s).
 - Geluid: `audio()`, `au()` (graaf met galm; impuls gecachet in `irData`), `snd.*` (tick, done, win, goal, pop, swoosh, …)
   - Volume per geluid via `NORM` (alle geluiden genormaliseerd naar ~-9 dB), `VOL=[1,2.2,4]`
-  - `audioOff` pauzeert de context (niet sluiten)
+  - `audioOff` pauzeert de context (niet sluiten) na 8 s stilte (1,2 s bij "ook op stil"). `susP`/`resP`/`resAt` voorkomen dat pauzeren en hervatten door elkaar lopen; hangt hervatten >0,9 s, dan wordt de context opnieuw gemaakt.
+  - `touchstart` (capture) wekt de audio al vóór de klik. Tab-wissel: eerst `snd.swoosh()`, dan `render()`.
+  - Terugval-tik bij knoppen zonder eigen geluid: `FBK` onthoudt per `data-a`/tab/sheet of er een eigen geluid kwam (opgeslagen in `localStorage['flow.snd']`), zodat de tik meteen klinkt.
   - `setSession`: `navigator.audioSession` 'playback' als "ook op stil" aan staat, anders 'ambient'
+- Golven: `waveWorker` tekent `#wave` en de hero-golf (`heroWave`) in een Worker via OffscreenCanvas; berichten via `wPost`, energie-pulsen via `wEn(set,add)`. Zonder OffscreenCanvas tekent de oude main-thread-lus (`wframe`).
+- Hero-rand: `<i class="hb">` met een draaiend kegelverloop (`spinr`, alleen transform). Opgemaakte getallen/datums via vaste `Intl`-objecten (`NFc`, `NFn`, `DFs`, `DFm`, `DFw`).
 - Trillen: iPhone kent geen `navigator.vibrate`. `haptic()` klikt op een `<label>` van een verborgen switch; `hzWire` legt label-laagjes over knoppen voor echte tikken (iOS 26.5+).
 
 ## Gegevens (`localStorage['flow.v1']`)
@@ -88,6 +92,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - `sessions`: [{id, date:'YYYY-MM-DD', ts, dayId, name, min, ex:[{name, mg, sets:[{kg, reps}]}], prs:[namen]}]. Gesorteerd op ts.
 - `active`: de lopende training ({dayId, start, ex:[{name, sets:[{kg:'', reps:'', done, sug, up, inc}]}], cur:[ei,si], tm}). Waarden zijn tekst tot `finish()`.
 - `prs`: [{id, name, kg, reps, date, ts, src}] (src 'man'/'ses'; alleen reps 1 wordt getoond). `goals`: [{id, type, name, kg, reps, start, hit}]. `bw`: [{date, kg}] (1 per dag).
+- Los daarvan: `localStorage['flow.snd']` = geleerde geluid-tabel van `FBK` (mag weg, wordt opnieuw geleerd).
 - `meas`: [{date, borst, taille, heup, arm_l, arm_r, bb_l, bb_r, kuit_l, kuit_r}]. `skips`: ['weekstart:dayId'].
 - `settings`:
   - instellingen: sound, vol (0-2), loud, vib, rest (sec), theme, plcol
@@ -100,6 +105,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Header `.top`: 9 px onder de safe-area (op Android minimaal 16 px), vervaging (`::before`) loopt 14 px door. Gekozen als midden tussen 14/18 (te laag) en 4/10 (te hoog).
 - Kaarten `.card`, knoppen `.btn` / `.btn.pri`, kleine labels `.sm.mut`, kopjes in de instellingen `.sgh`.
 - Animaties met `var(--ease)` en `var(--spring)`, en rekening houden met `RM` (prefers-reduced-motion).
+- Doorlopende animaties alleen met transform/opacity, nooit met `@property`, box-shadow of filter (kosten elke frame hertekenen). Uitzondering die blijft: `bfp` op het spierfiguur.
 - Alles moet soepel en mooi blijven. Een snelheidswinst mag nooit zichtbaar iets veranderen. Overzichtelijk boven volledig.
 
 ## Android
