@@ -28,7 +28,7 @@
 :root[data-theme=light]{color-scheme:light;--bg:#f3f1ff;--bg2:#e6e2ff;--card:rgba(255,255,255,.78);--cardS:#ffffff;--card2:rgba(70,60,170,.06);--line:rgba(70,60,170,.12);--ink:#15123a;--mut:#6b6894;--w1:#7a5cff;--w2:#2f7cff;--w3:#19c3b1;--glow:.25;--shadow:0 18px 40px rgba(70,60,170,.16);--ct:#0f9e7f}
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{min-height:100%}
+html,body{min-height:100%}html{min-height:calc(100% + env(safe-area-inset-top))}
 body{margin:0;background:radial-gradient(120% 70% at 80% -10%,var(--bg2),var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;position:relative;overflow:hidden;transition:transform .18s var(--spring),background .25s,color .25s,opacity .25s}
@@ -532,6 +532,10 @@ function pvStale(){document.querySelectorAll('.pvp:not(.on)').forEach(p=>{chDrop
 function pvIdle(){(window.requestIdleCallback||(f=>setTimeout(f,700)))(pvPrep,{timeout:1200})}
 /* vult de buurpagina's vooraf, één per rustig moment */
 function pvPrep(){if(tab!=='prog')return;const p=document.querySelector('.pvp:not(.on):not([data-ok])');if(!p)return;pvFill(p);pvIdle()}
+/* inhoud vervangen zonder dat de pagina eerst krimpt (iOS laat anders vaste balken verspringen) */
+function safeSwap(c,fn){const oh=c.offsetHeight,dh=document.documentElement.scrollHeight,y0=scrollY;c.style.minHeight=oh+'px';fn();
+  const r=c.getBoundingClientRect(),l=c.lastElementChild,nh=l?l.getBoundingClientRect().bottom-r.top+(parseFloat(getComputedStyle(l).marginBottom)||0):0,ty=Math.max(0,Math.min(y0,dh-oh+nh-innerHeight));
+  if(Math.abs(ty-scrollY)>.5)scrollTo({top:ty,behavior:'instant'});requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.minHeight=''}))}
 function pvSeg(v){document.querySelectorAll('.seg [data-a=pv]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));const sg=document.querySelector('.seg [data-a=pv]');if(sg){const t=sg.parentNode.querySelector(':scope>.th');if(t)t.style.transition='';segPlace(sg.parentNode)}}
 /* hoe ver je al in de pagina gescrold bent: de nieuwe pagina komt op dezelfde hoogte in beeld */
 function pvOff(){const w=$('#pvw');if(!w)return 0;const hb=($('header.top')||{getBoundingClientRect:()=>({bottom:0})}).getBoundingClientRect().bottom;return Math.max(0,Math.round(hb+8-w.getBoundingClientRect().top))}
@@ -542,8 +546,10 @@ function pvGo(c,n,d,dir,commit,v0){const W=c.offsetWidth+PVG,tc=commit?-dir*W:0,
   const dur=RM.matches?0:Math.max(220,Math.min(420,dist/Math.max(.9,Math.abs(v0||0))*1.6));pvAnim=true;
   let fin=false;const done=()=>{if(fin)return;fin=true;clearTimeout(pvGo.t);pvAnim=false;c.style.willChange=n.style.willChange='';
     if(!commit){pvHide(n);c.style.transform='';return}
-    const off=parseFloat(n.style.top)||0;c.classList.remove('on');c.removeAttribute('id');c.style.transform='';pvHide(n);n.classList.add('on');n.id='pvb';pView=n.dataset.v;
-    if(off)scrollTo({top:scrollY-off,behavior:'instant'});
+    /* iOS: eerst de scrollpositie goed zetten en pas daarna de pagina laten krimpen, anders schiet alles omhoog */
+    const off=parseFloat(n.style.top)||0,w=$('#pvw'),oh=c.offsetHeight,nh=n.offsetHeight,dh=document.documentElement.scrollHeight,ty=Math.max(0,Math.min(scrollY-off,dh-oh+nh-innerHeight));
+    w.style.minHeight=oh+'px';c.classList.remove('on');c.removeAttribute('id');c.style.transform='';pvHide(n);n.classList.add('on');n.id='pvb';pView=n.dataset.v;
+    if(Math.abs(ty-scrollY)>.5)scrollTo({top:ty,behavior:'instant'});requestAnimationFrame(()=>requestAnimationFrame(()=>{w.style.minHeight=''}));
     pvIdle()};
   c.style.transform=`translate3d(${tc}px,0,0)`;n.style.transform=`translate3d(${tn}px,0,0)`;
   if(!dur){done();return}
@@ -1135,7 +1141,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=48;
+const APP_VERSION=49;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1364,7 +1370,7 @@ function startWorkout(id,btn){
   S.active={dayId:d.id,name:d.name,start:Date.now(),ex:d.ex.filter(e=>e.name).map(e=>({name:e.name,mg:e.mg,target:e.sets+' × '+e.reps,rest:e.rest,sets:plannedRows(e)}))};
   save();energy=1;snd.start();
   const h=$('#hero');
-  if(h&&btn&&h.contains(btn)&&!RM.matches){h.classList.add('go');setTimeout(()=>{render();scrollTo(0,0)},420)}else{render();scrollTo(0,0)}
+  if(h&&btn&&h.contains(btn)&&!RM.matches){h.classList.add('go');setTimeout(()=>{scrollTo(0,0);render()},420)}else{scrollTo(0,0);render()}
 }
 function finish(){
   const a=S.active;
@@ -1400,7 +1406,7 @@ function check(row){
 
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a],[data-tab]');if(!b)return;
-  if(b.dataset.tab){if(tab!==b.dataset.tab){prevTab=tab;tab=b.dataset.tab;S.plan.forEach(d=>delete d._ed);render();scrollTo({top:0});snd.swoosh();vib(10)}return}
+  if(b.dataset.tab){if(tab!==b.dataset.tab){prevTab=tab;tab=b.dataset.tab;S.plan.forEach(d=>delete d._ed);scrollTo({top:0,behavior:'instant'});render();snd.swoosh();vib(10)}return}
   if(['start','finish','addset','swap','addex','goalnew','goaled','ses','share','settings','edit','done','exhist'].includes(b.dataset.a))vib(10);
   const a=b.dataset.a,A=S.active;
   if(a==='start')startWorkout(b.dataset.d,b);
@@ -1455,9 +1461,9 @@ document.addEventListener('click',ev=>{
   else if(a==='mvup'){const d=day(b.closest('[data-pd]').dataset.pd),i=+b.dataset.x;if(i>0){[d.ex[i-1],d.ex[i]]=[d.ex[i],d.ex[i-1]];save();render(false)}}
   else if(a==='delday'){if(b.dataset.sure){const id=b.closest('[data-pd]').dataset.pd;S.plan=S.plan.filter(d=>d.id!==id);save();render(false)}else{b.dataset.sure=1;b.textContent='Echt weg?'}}
   else if(a==='psel'){if(pSel===b.dataset.n)return;const ch=b.closest('.chips'),sl=ch?ch.scrollLeft:0,y=scrollY,c=$('#pvb');pSel=b.dataset.n;
-    if(!c){render(false);return}chDrop(c);c.style.minHeight=c.offsetHeight+'px';c.innerHTML=pvBody();const nc=c.querySelector('.chips');if(nc)nc.scrollLeft=sl;drawProg(c);countUp(c);if(scrollY!==y)scrollTo(0,y);requestAnimationFrame(()=>{c.style.minHeight=''})}
+    if(!c){render(false);return}chDrop(c);safeSwap(c,()=>{c.innerHTML=pvBody();const nc=c.querySelector('.chips');if(nc)nc.scrollLeft=sl;drawProg(c);countUp(c)})}
   else if(a==='pv'){if(pView!==b.dataset.v)pvSet(b.dataset.v,Math.sign(PV.indexOf(b.dataset.v)-PV.indexOf(pView)))}
-  else if(a==='pall'){pAll=!pAll;const c=$('#pvb');chDrop(c);c.innerHTML=pvBody();drawProg(c)}
+  else if(a==='pall'){pAll=!pAll;const c=$('#pvb');chDrop(c);safeSwap(c,()=>{c.innerHTML=pvBody();drawProg(c)})}
   else if(a==='pm'){pMode=b.dataset.m;document.querySelectorAll('.seg button[data-a=pm]').forEach(x=>x.classList.toggle('on',x===b));const c=$('#pvb');chDrop(c);drawProg(c)}
   else if(a==='delbw'){if(bMode==='kg')S.bw=S.bw.filter(x=>x.date!==b.dataset.d);else{const m=S.meas.find(x=>x.date===b.dataset.d);if(m){if(PAIR[bMode]){delete m[bMode+'_l'];delete m[bMode+'_r']}else delete m[bMode];if(MK.every(k=>m[k]==null))S.meas=S.meas.filter(x=>x!==m)}}save();render(false)}
   else if(a==='bm'){if(bMode===b.dataset.m)return;bMode=b.dataset.m;const y=scrollY,bd=$('#bdy'),sl=bd&&bd.querySelector('.chips')?bd.querySelector('.chips').scrollLeft:0;
@@ -1531,7 +1537,7 @@ document.addEventListener('click',ev=>{
   else if(a==='wkeep'){b.classList.toggle('on');b.querySelector('.sm').textContent=b.classList.contains('on')?'Je trainingsschema blijft staan, de rest gaat weg':'Ook je schema gaat weg, je begint helemaal opnieuw'}
   else if(a==='wipego'){if(($('#wipet').value||'').trim().toUpperCase()!=='WISSEN')return;const keep=$('[data-a=wkeep]').classList.contains('on'),d=DEF();
     for(const x of S.sessions)delSes(x.id);
-    S={...d,plan:keep?S.plan:d.plan,settings:S.settings};migrate();save();closeSheet();bMode='kg';tab='train';render();scrollTo({top:0});toast('Alles is gewist')}
+    S={...d,plan:keep?S.plan:d.plan,settings:S.settings};migrate();save();closeSheet();bMode='kg';tab='train';scrollTo({top:0,behavior:'instant'});render();toast('Alles is gewist')}
   else if(a==='copy'){const t=JSON.stringify({...S,active:null});navigator.clipboard.writeText(t).then(()=>{S.settings.lastBackup=Date.now();save();toast('Back-up gekopieerd. Plak hem in je notities.')},()=>openSheet(`<h2>Back-up</h2><p class="mut">Kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf.</p><textarea class="inp" readonly>${esc(t)}</textarea>`))}
   else if(a==='imp')openSheet(`<h2>Back-up terugzetten</h2><p class="mut">Kies je back-up-bestand of plak de tekst hieronder. Dit vervangt alles wat nu in de app staat.</p><label class="btn w" style="margin-bottom:10px">Kies bestand<input type="file" id="impf" accept=".json,application/json,text/plain" hidden></label><textarea class="inp" id="impt"></textarea><button class="btn pri w" style="margin-top:12px" data-a="impgo">Terugzetten</button>`);
   else if(a==='impgo'){try{const r=JSON.parse($('#impt').value);if(!Array.isArray(r.plan)||!Array.isArray(r.sessions))throw 0;S={...DEF(),...r,active:null};migrate();save();if(col){for(const s of S.sessions)saveSes(s)}closeSheet();render();toast('Back-up teruggezet')}catch(e){toast('Dit is geen geldige back-up')}}
