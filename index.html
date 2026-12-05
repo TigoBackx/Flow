@@ -250,7 +250,7 @@ textarea.inp{min-height:110px;padding:12px;font:13px/1.4 ui-monospace,monospace}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mrow{display:grid;grid-template-columns:5.6em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:10px}.mrow>b{font-size:15px;padding-bottom:15px}.mrow.fld{gap:8px}
-.ovf{width:100%;height:auto;display:block;margin-top:4px;overflow:visible}.ovf .nt{fill:var(--card2);stroke:var(--line);stroke-width:1}.ovf .ln{stroke:var(--c);stroke-width:1;opacity:.55;fill:none}.ovf .dt{fill:var(--c)}.ovf text{fill:var(--ink);font:600 12px Inter,system-ui,sans-serif}.ovf .n{fill:var(--mut);font-size:11px;font-weight:500}.ovf .v{font-size:14px;font-weight:700}.ovf .d{fill:var(--c2);font-size:11px;font-weight:600}.ovf .on .v{fill:var(--c)}.ovf g[data-a]{cursor:pointer}
+.ovf{width:100%;height:auto;display:block;margin-top:4px;overflow:visible}.ovf .nt{fill:var(--card2);stroke:var(--line);stroke-width:1}.ovf .ln{stroke:var(--c);stroke-width:1;opacity:.55;fill:none}.ovf .dt{fill:var(--c)}.ovf text{fill:var(--ink);font:600 12px Inter,system-ui,sans-serif}.ovf .n{fill:var(--mut);font-size:11px;font-weight:500}.ovf .v{font-size:14px;font-weight:700}.ovf .d{fill:var(--c2);font-size:11px;font-weight:600}.ovf .on .v{fill:var(--c)}.ovf g[data-a]{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.ovf g[data-a] *{transition:none}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;display:block;text-align:left;line-height:48px}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 .shareimg{width:100%;border-radius:18px;display:block;box-shadow:var(--shadow)}
@@ -618,7 +618,7 @@ function haptic(){if(!hapEl){hapSw();const l=document.createElement('label');l.h
 const vib=p=>{if(S.settings.vib===false)return;if(navigator.vibrate){try{navigator.vibrate(Array.isArray(p)?p.map((x,i)=>i%2?x:x*2):Math.max(40,p*3))}catch(e){}}else haptic()};
 const HZSEL='button,[data-a],[data-tab],.tap';
 function hzWire(root=document){if(navigator.vibrate||S.settings.vib===false)return;hapSw();
-  root.querySelectorAll(HZSEL).forEach(el=>{if(/^(SELECT|INPUT|TEXTAREA|LABEL)$/.test(el.tagName)||el.querySelector(':scope>label.hz'))return;
+  root.querySelectorAll(HZSEL).forEach(el=>{if(el instanceof SVGElement||/^(SELECT|INPUT|TEXTAREA|LABEL)$/.test(el.tagName)||el.querySelector(':scope>label.hz'))return;
     if(getComputedStyle(el).position==='static')el.style.position='relative';
     const l=document.createElement('label');l.className='hz';l.htmlFor='hapsw';l.setAttribute('aria-hidden','true');el.appendChild(l)})}
 new MutationObserver(()=>{clearTimeout(hzWire._t);hzWire._t=setTimeout(hzWire,30)}).observe(document.documentElement,{childList:true,subtree:true});
@@ -1010,7 +1010,7 @@ function vBody(){
    ${d!=null?`<div><div class="fn" style="font-size:clamp(26px,7vw,34px)">${sg(d)}<small>${u}</small></div><div class="lb">sinds ${fD(first.date)}</div></div>`:''}</div><div class="fig" id="bfig"></div>${bMode==='kg'?wkAvgLine(sr):''}`;
   const hist=P?[...new Set([...sr,...sR].map(x=>x.date))].sort().reverse().slice(0,8).map(dt=>{const x=S.meas.find(y=>y.date===dt)||{},f=v=>v==null?'–':fN(v);return{date:dt,t:`L ${f(x[bMode+'_l'])} · R ${f(x[bMode+'_r'])} ${u}`}})
     :sr.slice(-8).reverse().map(x=>({date:x.date,t:`${fN(x.v)} ${u}`}));
-  return `${measRem()}${ovCard()}<div class="chips">${Object.entries(BM).map(([k,[n]])=>`<button data-a="bm" data-m="${k}" class="${k===bMode?'on':''}">${n}</button>`).join('')}</div>
+  return `${measRem()}${ovCard()}<div id="bdy"><div class="chips">${Object.entries(BM).map(([k,[n]])=>`<button data-a="bm" data-m="${k}" class="${k===bMode?'on':''}">${n}</button>`).join('')}</div>
   <div class="card">${any?stats
    :`<div class="empty"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a5 5 0 0 1 8 0M12 12l2-3"/></svg><h2 style="font-size:22px">Nog niets ingevuld</h2><p class="mut">Vul hieronder je ${BM[bMode][0].toLowerCase()} in. Elke keer groeit de grafiek.</p></div>`}</div>
   ${bMode==='kg'?`<form class="card" id="bwf"><div class="two"><label class="fld" style="margin:0">Gewicht (kg)<input id="bwkg" inputmode="decimal" placeholder="${last?fN(last.v):'75,0'}"></label><label class="fld" style="margin:0">Datum<input id="bwd" type="date" value="${ymd(new Date())}"></label></div>
@@ -1021,7 +1021,7 @@ function vBody(){
    <p class="sm mut" style="margin:8px 0 0">In centimeters. Vul in wat je gemeten hebt, de rest mag leeg blijven. Meet biceps aangespannen op het dikste punt, bovenbeen halverwege, kuit op het dikste punt.</p>
    <button class="btn pri w" style="margin-top:12px">Opslaan</button></form>`}
   ${hist.length?`<div class="card"><ul class="hist">${hist.map(x=>`<li><span>${fD(x.date)}</span><span class="r"><b>${x.t}</b></span><button class="ib" data-a="delbw" data-d="${x.date}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul></div>`:''}
-  ${bMode==='kg'&&!S.goals.some(g=>g.type==='bw')?`<button class="btn w" data-a="goalnewbw">+ Gewichtsdoel instellen</button>`:''}`;
+  ${bMode==='kg'&&!S.goals.some(g=>g.type==='bw')?`<button class="btn w" data-a="goalnewbw">+ Gewichtsdoel instellen</button>`:''}</div>`;
 }
 function avg7(pts){return pts.map(p=>{const w=pts.filter(q=>q.x<=p.x&&q.x>p.x-7*864e5);return{x:p.x,y:w.reduce((a,q)=>a+q.y,0)/w.length,l:p.l}})}
 function drawBody(){const el=$('#bfig');if(!el)return;const tp=sr=>sr.map(x=>({x:pYmd(x.date).getTime(),y:x.v,l:x.date}));
@@ -1048,7 +1048,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=33;
+const APP_VERSION=34;
 const vstr=n=>(n/10).toFixed(1);
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1345,7 +1345,12 @@ document.addEventListener('click',ev=>{
   else if(a==='pall'){pAll=!pAll;charts.forEach(o=>o.disconnect());charts=[];const c=$('#pvb');c.innerHTML=pvBody();drawProg()}
   else if(a==='pm'){pMode=b.dataset.m;document.querySelectorAll('.seg button[data-a=pm]').forEach(x=>x.classList.toggle('on',x===b));charts.forEach(o=>o.disconnect());charts=[];drawProg()}
   else if(a==='delbw'){if(bMode==='kg')S.bw=S.bw.filter(x=>x.date!==b.dataset.d);else{const m=S.meas.find(x=>x.date===b.dataset.d);if(m){if(PAIR[bMode]){delete m[bMode+'_l'];delete m[bMode+'_r']}else delete m[bMode];if(MK.every(k=>m[k]==null))S.meas=S.meas.filter(x=>x!==m)}}save();render(false)}
-  else if(a==='bm'){bMode=b.dataset.m;render(false);countUp($('#v'));const c=$('.chips button.on');if(c)c.parentNode.scrollTo({left:c.offsetLeft-c.parentNode.clientWidth/2+c.offsetWidth/2,behavior:RM.matches?'auto':'smooth'})}
+  else if(a==='bm'){if(bMode===b.dataset.m)return;bMode=b.dataset.m;const y=scrollY,bd=$('#bdy');
+    if(!bd){render(false);return}
+    document.querySelectorAll('.ovf g[data-m]').forEach(g=>g.classList.toggle('on',g.dataset.m===bMode));
+    charts.forEach(o=>o.disconnect());charts=[];const tmp=document.createElement('div');tmp.innerHTML=vBody();bd.style.minHeight=bd.offsetHeight+'px';bd.innerHTML=tmp.querySelector('#bdy').innerHTML;drawBody();countUp(bd);
+    if(scrollY!==y)scrollTo(0,y);requestAnimationFrame(()=>{bd.style.minHeight=''});
+    const c=bd.querySelector('.chips button.on');if(c){const r=c.parentNode;if(c.offsetLeft<r.scrollLeft||c.offsetLeft+c.offsetWidth>r.scrollLeft+r.clientWidth)r.scrollLeft=c.offsetLeft-r.clientWidth/2+c.offsetWidth/2}}
   else if(a==='ses')sesSheet(b.dataset.id);
   else if(a==='share')doShare();
   else if(a==='sesdel'){if(b.dataset.sure){S.sessions=S.sessions.filter(x=>x.id!==b.dataset.id);delSes(b.dataset.id);save();closeSheet();render(false);toast('Training verwijderd')}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
