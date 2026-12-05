@@ -55,7 +55,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - `vStart` (startscherm met hero `#hero` en `heroWave`), `startWorkout`, `vActive`
   - `exCard(e,i)` met `setRow` per set, `check(row)` (afvinken), `finish()` en `finishSheet` (records aan het eind)
   - `livePR(e)`/`prMark` (PR-label tijdens training), `stuckTip` (3 trainingen geen vooruitgang → tip), `exHist` (geschiedenis-sheet)
-  - `setMenu` + long-press-IIFE (set verwijderen)
+  - `setMenu` + long-press-IIFE (set verwijderen; dezelfde IIFE doet ook `.bwl li` → `bwMenu`)
   - Rusttimer: `startTimer`/`tick`/`stopTimer`, staat ook in `S.active.tm` zodat hij na herladen doorloopt.
 - Schema: `vPlan`, `planOrder()` (eerstvolgende training eerst; vandaag al gedaan → achteraan), `pdList` (in/uitklappen, `plOpen`), `planEdit`.
   - Importeren via tekst of foto: `parsePlan`, `impSheet`, `loadTess`.
@@ -64,9 +64,11 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - `pvBody(v)`, `drawProg(root)`, `chart(el,pts)` (SVG met ResizeObserver in `charts`, opruimen via `chDrop(root)`)
   - Swipe-carrousel: `pvSet`, `pvGo`, `pvFill`, `pvPrep`/`pvIdle` (buurpanelen vooraf vullen)
   - Na een `psel`/`pall`-wijziging: `safeSwap(c,fn)`
-  - Records: `prCard`/`prSheet`/`prAdd`. Doelen: `goalsCard`/`goalInfo`. Overzicht: `calCard` (kalender, ~480 ms vasthouden en dan vegen voor een andere maand), `bodyFig`, `mgGap`, `totLine`.
+  - Records: `prCard`/`prSheet`/`prAdd`. `prGroups()` voegt handmatige PR's (`S.prs`) samen met `autoPrs()` (zwaarste set per training, berekend uit `sessions`, niet opgeslagen; zonder ✕).
+  - `setsLine(sets,naam)`: compacte sets-regel ('3 × 8 · 45 kg', '45 kg · 8, 8, 7'). Doelen: `goalsCard`/`goalInfo`. Overzicht: `calCard` (kalender, ~480 ms vasthouden en dan vegen voor een andere maand), `bodyFig`, `mgGap`, `totLine`.
 - Gewicht/maten: `vBody` (#bdy), `ovCard` (figuur), `BM`/`PAIR` (links en rechts apart voor arm, bovenbeen en kuit), `drawBody`.
   - `measDue` (herinnering na 90 dagen), `measRem`.
+  - Geschiedenis: `bwList`/`bwHist` in `#bwh` (laatste 5, 'Alle … tonen' via `bwAll` + `safeSwap`, per maand gegroepeerd, verschil t.o.v. vorige meting). Verwijderen: regel ingedrukt houden → `bwMenu`.
 - Herinneringen: `wkRecap` (zondag vanaf 17:00, weekoverzicht), `bkRem` (back-up na 90 dagen), `missed` (gemiste dag deze week, max 2).
 - Instellingen: `settingsSheet` met de groepen Training, Geluid en trillen, Weergave, App en Gegevens, met "Alles wissen…" onderaan.
 - Overig:
@@ -105,6 +107,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - `requestIdleCallback` bestaat niet in Safari: altijd met een terugval.
 - Breedte-animaties (`growW`) i.p.v. `scaleX` voor de doelbalk, want scaleX flikkerde op iOS.
 - Geluid terwijl de iPhone op stil staat geeft kort een icoontje bij de camera (Dynamic Island). Dat is niet te voorkomen. De gebruiker wil de geluiden houden.
+- Herladen kan een oude scrollpositie terugzetten: `history.scrollRestoration='manual'`.
 - Long-press: `-webkit-touch-callout:none` en bij een geslaagde long-press de `touchend` tegenhouden (anders opent het toetsenbord).
 
 ## Al besloten
@@ -115,7 +118,10 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - geen geluiden weghalen
 - Wel gebouwd:
   - live PR-label bij een set
-  - set verwijderen door hem ~0,5 s ingedrukt te houden
+  - set verwijderen door hem ~0,5 s ingedrukt te houden (ook bij metingen op Gewicht)
+  - records komen vanzelf uit trainingen (handmatig + PR blijft voor lifts buiten de app); 'Zet in PR's'-knop op de klaar-kaart is weg
+  - compacte sets-regels bij Oefeningen
+  - gewichtslijst: laatste 5, 'Alle … tonen', weekdag + verschil per meting
   - geschiedenis per oefening (tik op de naam: vorige keer + beste set per maand, laatste 5 maanden)
   - groene klaar-kaart met gloed
   - tabbalk die wegschuift bij omlaag scrollen
@@ -124,4 +130,5 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - "vorige keer" op de startkaart als "9 dagen"
   - rusttijd-opties 2:00–4:00 per 30 s
   - back-up-herinnering elke 3 maanden, maten-herinnering elke 3 maanden
+- Voorgesteld, wacht op akkoord (screenshots getoond): schema-kop met titel over volle breedte + potlood-icoon; compacte Maten-kaart als er nog geen maten zijn; spiergroep-kaart zonder figuur (A) of klein figuur naast balken (B); actieve training met naam in de header en grote klok.
 - Versienotatie blijft 1.x.y (eerste 100 versies = 1.x.y).

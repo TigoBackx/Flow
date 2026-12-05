@@ -181,7 +181,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .impv b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.impv span{font-size:13px;color:var(--mut);white-space:nowrap}
 .impv .mg{font-size:11px;font-weight:700;color:var(--ct);background:color-mix(in srgb,var(--c) 16%,transparent);padding:3px 8px;border-radius:99px}
 .sgh{font:700 11px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:26px 2px 8px}
-.sw{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;text-align:left}
+.sw{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;text-align:left;padding:10px 0}
 .sw .tg{width:52px;height:32px;border-radius:99px;background:var(--card2);border:1px solid var(--line);position:relative;transition:background .3s}
 .sw .tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .45s var(--spring)}
 .sw.on .tg{background:linear-gradient(135deg,var(--c),var(--c2))}
@@ -305,6 +305,12 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .gwtf span{font:800 15px/1 Sora,sans-serif;letter-spacing:.32em;padding-left:.32em;background:linear-gradient(90deg,var(--c),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent}
 label.hz{position:absolute;inset:0;z-index:6;border-radius:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hist li.tap{cursor:pointer}
+.bwl li[data-d]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .25s var(--ease)}.bwl li.hold{transform:scale(.97);transition:transform .4s var(--ease)}
+.bwl .r b{font:700 17px Sora,sans-serif}.bwl .r small{font-size:12px}
+.bwl .dlt{font-weight:600;color:var(--ct)}.bwl .dlt.z{color:var(--mut)}
+.bwl li.bwm{display:block;padding:16px 0 6px;border-top:0;font:700 11px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.bwl li.bwm+li{border-top:0}
+#bwh>.row{margin-bottom:2px}.bwtip{margin:6px 0 0;text-align:center;opacity:.7}
 .hist li.tap:active{opacity:.6}
 @media(max-width:380px){.sr{grid-template-columns:22px minmax(0,1fr) 66px 56px 46px;gap:4px}main{padding-inline:12px}#pvw{--pvx:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}}
@@ -348,9 +354,16 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?
 const fN=n=>(Math.round(n*100)/100).toLocaleString('nl-NL');
 const kgStr=n=>String(Math.round(n*100)/100).replace('.',',');
 const BWX=/pull[- ]?ups?|chin[- ]?ups?|\bdips?\b|push[- ]?ups?|opdruk|optrek|sit[- ]?ups?|crunch|leg raise|knee raise|toes to bar/i;
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 const isBW=n=>BWX.test(n||'')&&!/assist|machine|pulldown|cable|kabel/i.test(n);
 const bwNow=()=>{const l=(S&&S.bw||[]).slice().sort((a,b)=>a.date<b.date?-1:1).pop();return l?l.kg:75};
 const e1=(kg,r,n)=>(n&&isBW(n)?bwNow()+kg:kg)*(1+r/30);
+/* sets compact: '3 × 8 · 45 kg', '45 kg · 8, 8, 7' of per set */
+function setsLine(ss,n){if(!ss.length)return '';const bw=isBW(n),k0=ss[0].kg,r0=ss[0].reps,sameK=ss.every(x=>x.kg===k0),sameR=sameK&&ss.every(x=>x.reps===r0);
+  const kgT=k=>bw?(k?'+'+fN(k)+' kg':''):fN(k)+' kg';
+  if(sameR)return ss.length+' × '+r0+(kgT(k0)?' · '+kgT(k0):' reps');
+  if(sameK)return (kgT(k0)?kgT(k0)+' · ':'')+ss.map(x=>x.reps).join(', ')+(kgT(k0)?'':' reps');
+  return ss.map(x=>bw?(x.kg?'+'+fN(x.kg)+'×'+x.reps:x.reps+' reps'):fN(x.kg)+'×'+x.reps).join(' · ')}
 const wt=(kg,r,n)=>n&&isBW(n)?(kg?'+'+fN(kg)+' kg × '+r:r+' reps'):fN(kg)+' kg × '+r;
 const range=t=>{const m=String(t).match(/(\d+)\s*[-–]\s*(\d+)/);if(m)return[+m[1],+m[2]];const n=parseInt(t)||8;return[n,n]};
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
@@ -391,13 +404,13 @@ function setMenu(row){const ei=+row.closest('.ex').dataset.e,si=+row.dataset.s,e
    <button class="btn w" data-a="shclose" style="margin-top:8px">Annuleren</button>`)}
 (()=>{let t=0,row=null,x0=0,y0=0,fired=false;
   const stop=()=>{clearTimeout(t);if(row)row.classList.remove('hold');row=null};
-  document.addEventListener('touchstart',e=>{stop();fired=false;const r=e.target.closest&&e.target.closest('.ex .sr[data-s]');if(!r||e.touches.length>1||e.target.closest('.ck')||e.target===document.activeElement)return;
+  document.addEventListener('touchstart',e=>{stop();fired=false;const r=e.target.closest&&e.target.closest('.ex .sr[data-s],.bwl li[data-d]');if(!r||e.touches.length>1||e.target.closest('.ck')||e.target===document.activeElement)return;
     row=r;const p=e.touches[0];x0=p.clientX;y0=p.clientY;t=setTimeout(()=>{const rr=row;if(!rr)return;rr.classList.add('hold')},120);
-    t=setTimeout(()=>{const rr=row;stop();if(!rr||!S.active)return;fired=true;vib(30);snd.soft&&snd.soft();setMenu(rr)},520)},{passive:true});
+    t=setTimeout(()=>{const rr=row;stop();if(!rr)return;const bwr=rr.matches('.bwl li');if(!bwr&&!S.active)return;fired=true;vib(30);snd.soft&&snd.soft();bwr?bwMenu(rr):setMenu(rr)},520)},{passive:true});
   document.addEventListener('touchmove',e=>{if(!row)return;const p=e.touches[0];if(Math.abs(p.clientX-x0)>8||Math.abs(p.clientY-y0)>8)stop()},{passive:true});
   document.addEventListener('touchend',e=>{stop();if(fired){fired=false;if(e.cancelable)e.preventDefault()}},{passive:false});
   document.addEventListener('touchcancel',stop,{passive:true});
-  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.ex .sr[data-s]'))e.preventDefault()})})();
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.ex .sr[data-s],.bwl li[data-d]'))e.preventDefault()})})();
 /* ruimt bij het openen op wat nergens meer voor gebruikt wordt; trainingen, records, doelen en metingen blijven altijd */
 function tidy(){const m0=new Date();m0.setHours(0,0,0,0);m0.setDate(m0.getDate()-((m0.getDay()+6)%7));const ws=ymd(m0);
   S.skips=(S.skips||[]).filter(k=>k.slice(0,10)>=ws);
@@ -1021,7 +1034,7 @@ function pvBody(v){v=v||pView;
    <div class="fig" id="pfig"></div>
    <div class="sm mut" style="margin-top:14px">Zwaarste kg per aantal reps</div>
    <div class="recs">${recs.map(([n,v],i)=>`<div style="--i:${i}"><b>${v==null?'–':fN(v)}</b><span>${n}×</span></div>`).join('')}</div></div>
-  <div class="card"><ul class="hist">${hist.slice(0,pAll?6:3).map(s=>{const e=s.ex.find(x=>x.name===pSel);return `<li class="tap" data-a="ses" data-id="${s.id}"><span>${fD(s.date)}</span><span class="r">${e.sets.map(x=>isBW(pSel)?(x.kg?'+'+fN(x.kg)+'×'+x.reps:x.reps+' reps'):fN(x.kg)+'×'+x.reps).join('  ')}</span></li>`}).join('')}</ul>${hist.length>3?`<button class="lnk" style="padding-top:10px" data-a="pall">${pAll?'Minder tonen':'Meer tonen'}</button>`:''}</div>`;
+  <div class="card"><ul class="hist">${hist.slice(0,pAll?6:3).map(s=>{const e=s.ex.find(x=>x.name===pSel);return `<li class="tap" data-a="ses" data-id="${s.id}"><span>${fD(s.date)}</span><span class="r">${setsLine(e.sets,pSel)}</span></li>`}).join('')}</ul>${hist.length>3?`<button class="lnk" style="padding-top:10px" data-a="pall">${pAll?'Minder tonen':'Meer tonen'}</button>`:''}</div>`;
   return mgGap()+top+`<div class="card">${hd('body','Sets per spiergroep')}${bodyFig(mg)}<div class="sm mut" style="margin:4px 0 10px">Laatste 7 dagen · 10 tot 20 sets per week is een veelgebruikte richtlijn voor spiergroei</div>
    ${mgl.map(([m,n],i)=>`<div class="mgr"><span>${m}</span><div class="bar"><i style="--w:${(n/mmax*100).toFixed(1)}%;--i:${i}"></i></div><b>${n}</b></div>`).join('')}</div>
   <div class="card">${hd('bars','Volume per training')}<div class="sm mut" style="margin-top:4px">Totaal getilde kg (gewicht × reps), laatste 12 trainingen</div><div class="fig" id="vfig"></div></div>`;
@@ -1101,8 +1114,7 @@ function vBody(){
   else if(any)stats=`<div class="big"><div><div class="fn"><span data-cu="${last.v}">${fN(last.v)}</span><small>${u}</small></div><div class="lb">${BM[bMode][0].toLowerCase()} · ${fD(last.date)}</div></div>
    <div><div class="fn" style="font-size:clamp(26px,7vw,34px)">${d30==null?'–':sg(d30)}<small>${u}</small></div><div class="lb">laatste 30 dagen</div></div>
    ${d!=null?`<div><div class="fn" style="font-size:clamp(26px,7vw,34px)">${sg(d)}<small>${u}</small></div><div class="lb">sinds ${fD(first.date)}</div></div>`:''}</div><div class="fig" id="bfig"></div>${bMode==='kg'?wkAvgLine(sr):''}`;
-  const hist=P?[...new Set([...sr,...sR].map(x=>x.date))].sort().reverse().slice(0,8).map(dt=>{const x=S.meas.find(y=>y.date===dt)||{},f=v=>v==null?'–':fN(v);return{date:dt,t:`L ${f(x[bMode+'_l'])} · R ${f(x[bMode+'_r'])} ${u}`}})
-    :sr.slice(-8).reverse().map(x=>({date:x.date,t:`${fN(x.v)} ${u}`}));
+  const hist=bwList(P,sr,sR,u);
   return `${measRem()}${ovCard()}<div id="bdy"><div class="chips">${Object.entries(BM).map(([k,[n]])=>`<button data-a="bm" data-m="${k}" class="${k===bMode?'on':''}">${n}</button>`).join('')}</div>
   <div class="card">${any?stats
    :`<div class="empty"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a5 5 0 0 1 8 0M12 12l2-3"/></svg><h2 style="font-size:22px">Nog niets ingevuld</h2><p class="mut">Vul hieronder je ${BM[bMode][0].toLowerCase()} in. Elke keer groeit de grafiek.</p></div>`}</div>
@@ -1113,9 +1125,26 @@ function vBody(){
    <label class="fld" style="margin:12px 0 0">Datum<input id="msd" type="date" value="${ymd(new Date())}"></label>
    <p class="sm mut" style="margin:8px 0 0">In centimeters. Vul in wat je gemeten hebt, de rest mag leeg blijven. Meet biceps aangespannen op het dikste punt, bovenbeen halverwege, kuit op het dikste punt.</p>
    <button class="btn pri w" style="margin-top:12px">Opslaan</button></form>`}
-  ${hist.length?`<div class="card"><ul class="hist">${hist.map(x=>`<li><span>${fD(x.date)}</span><span class="r"><b>${x.t}</b></span><button class="ib" data-a="delbw" data-d="${x.date}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul></div>`:''}
+  ${hist.length?`<div class="card" id="bwh">${bwHist(hist)}</div>`:''}
   ${bMode==='kg'&&!S.goals.some(g=>g.type==='bw')?`<button class="btn w" data-a="goalnewbw">+ Gewichtsdoel instellen</button>`:''}</div>`;
 }
+/* geschiedenis bij Gewicht: laatste 5, de rest achter 'Alle … tonen'; verwijderen door een regel ingedrukt te houden */
+let bwAll=false;
+function bwList(P,sr,sR,u){
+  if(P)return [...new Set([...sr,...sR].map(x=>x.date))].sort().reverse().map(dt=>{const x=S.meas.find(y=>y.date===dt)||{},f=v=>v==null?'–':fN(v);return{date:dt,t:`L ${f(x[bMode+'_l'])} · R ${f(x[bMode+'_r'])}`,u}});
+  const a=sr.slice().reverse();return a.map((x,i)=>({date:x.date,t:fN(x.v),u,d:a[i+1]?Math.round((x.v-a[i+1].v)*100)/100:null}))}
+function bwHist(h){const show=bwAll?h:h.slice(0,5);let mo='';
+  const rows=show.map(x=>{const dt=pYmd(x.date),m=dt.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});
+    const head=bwAll&&m!==mo?`<li class="bwm">${m}</li>`:'';mo=m;
+    return `${head}<li data-d="${x.date}"><span><b>${fD(x.date)}</b><br><span class="sm mut">${dt.toLocaleDateString('nl-NL',{weekday:'long'})}</span></span><span class="r"><b>${x.t}</b> <small class="mut">${x.u}</small>${x.d!=null?`<br><span class="sm dlt${x.d?'':' z'}">${x.d>0?'+':x.d<0?'−':'±'}${fN(Math.abs(x.d))}</span>`:''}</span></li>`}).join('');
+  return `<div class="row"><b>Geschiedenis</b><span class="sm mut" style="margin-left:auto">${h.length} keer gemeten</span></div>
+   <ul class="hist bwl">${rows}</ul>
+   ${h.length>5?`<button class="lnk" data-a="bwall">${bwAll?'Minder tonen':`Alle ${h.length} tonen`}</button>`:''}
+   <p class="sm mut bwtip">Houd een regel ingedrukt om hem te verwijderen</p>`}
+function bwMenu(li){const d=li.dataset.d,v=li.querySelector('.r b');
+  openSheet(`<h2 style="margin-bottom:4px">${fD(d)}</h2><p class="mut sm" style="margin:0 0 16px">${esc(BM[bMode][0])} · ${v?v.textContent:''} ${v&&v.nextElementSibling?v.nextElementSibling.textContent:''}</p>
+   <button class="btn w" data-a="delbw" data-d="${d}" style="color:#fff;background:linear-gradient(135deg,#ff6b81,#e5484d);border:0">Meting verwijderen</button>
+   <button class="btn w" data-a="shclose" style="margin-top:8px">Annuleren</button>`)}
 function avg7(pts){return pts.map(p=>{const w=pts.filter(q=>q.x<=p.x&&q.x>p.x-7*864e5);return{x:p.x,y:w.reduce((a,q)=>a+q.y,0)/w.length,l:p.l}})}
 function drawBody(){const el=$('#bfig');if(!el)return;const tp=sr=>sr.map(x=>({x:pYmd(x.date).getTime(),y:x.v,l:x.date}));
   if(PAIR[bMode]){let a=tp(sOf(bMode+'_l')),b=tp(sOf(bMode+'_r'));if(a.length<2&&b.length>=2)[a,b]=[b,a];const x0=a.length?a[0].x:0,x1=a.length?a[a.length-1].x:0;b=b.filter(p=>p.x>=x0&&p.x<=x1);chart(el,a,b.length>1?b:null);return}
@@ -1141,7 +1170,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=49;
+const APP_VERSION=50;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1153,7 +1182,10 @@ addEventListener('load',()=>setTimeout(()=>checkUpdate(true),1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ================= PR-schema ================= */
 const prKey=x=>x.date+(x.ts||0).toString().padStart(14,'0');
-function prGroups(){const g={};for(const x of S.prs)(g[x.name]=g[x.name]||[]).push(x);for(const k in g)g[k].sort((a,b)=>prKey(a)<prKey(b)?-1:1);return g}
+function autoPrs(){const best={},out=[];for(const s of S.sessions)for(const e of s.ex){let top=null;for(const x of e.sets)if(x.reps>0&&(x.kg>0||isBW(e.name))&&prBetter(x,top))top=x;
+  if(top&&prBetter(top,best[e.name])){best[e.name]=top;out.push({id:'a:'+s.id+':'+e.name,name:e.name,kg:top.kg,reps:top.reps,date:s.date,ts:s.ts||0,src:'auto'})}}return out}
+function prGroups(){const g={},same=(a,b)=>a.name===b.name&&a.date===b.date&&a.kg===b.kg&&a.reps===b.reps;
+  for(const x of [...S.prs,...autoPrs().filter(a=>!S.prs.some(m=>same(a,m)))])(g[x.name]=g[x.name]||[]).push(x);for(const k in g)g[k].sort((a,b)=>prKey(a)<prKey(b)?-1:1);return g}
 const prBetter=(a,b)=>!b||a.kg>b.kg||(a.kg===b.kg&&a.reps>b.reps);
 function prBest(l){let b=null;for(const x of l)if(prBetter(x,b))b=x;return b}
 let prAll=false;
@@ -1161,15 +1193,15 @@ function prCard(){const g=prGroups(),names=Object.keys(g).sort((a,b)=>{const x=g
   const show=prAll?names:names.slice(0,5);
   return `<div class="card">${hd('trophy',"PR's",'<button class="btn" style="min-height:40px;padding:0 14px" data-a="prnew">+ PR</button>')}
    ${names.length?`<ul class="hist" style="margin-top:8px">${show.map(n=>{const l=g[n],b=prBest(l),f=l[0],d=Math.round((b.kg-f.kg)*100)/100;
-     return `<li class="tap" data-a="prsh" data-n="${esc(n)}"><span><b>${esc(n)}</b><br><span class="sm mut">${fD(b.date)}${l.length>1?` · ${l.length} keer`:''}</span></span><span class="r"><b>${fN(b.kg)} kg × ${b.reps}</b>${d>0?`<br><span class="sm" style="color:var(--ct);font-weight:600">+${fN(d)} kg</span>`:''}</span></li>`}).join('')}</ul>
+     return `<li class="tap" data-a="prsh" data-n="${esc(n)}"><span><b>${esc(n)}</b><br><span class="sm mut">${fD(b.date)}${l.length>1?` · ${l.length} keer`:''}</span></span><span class="r"><b>${wt(b.kg,b.reps,n)}</b>${d>0?`<br><span class="sm" style="color:var(--ct);font-weight:600">+${fN(d)} kg</span>`:''}</span></li>`}).join('')}</ul>
      ${names.length>5?`<button class="btn w" style="margin-top:10px;min-height:42px" data-a="prall">${prAll?'Minder tonen':`Alle ${names.length} PR's`}</button>`:''}`
-   :`<p class="mut" style="margin:10px 0 0">Log je beste lifts met datum, bijv. bench 100 kg × 1. Tik daarna op een PR om je verbeteringen te zien.</p>`}</div>`}
+   :`<p class="mut" style="margin:10px 0 0">Je zwaarste sets uit je trainingen komen hier vanzelf te staan. Met + PR log je een lift die je buiten de app deed.</p>`}</div>`}
 function prSheet(n){const l=prGroups()[n]||[];if(!l.length){closeSheet();return}const b=prBest(l);
   const rows=l.map((x,i)=>{const p=l[i-1];const dk=p?Math.round((x.kg-p.kg)*100)/100:null,dr=p&&x.kg===p.kg?x.reps-p.reps:0;
-    return `<li><span>${fD(x.date)}${x.src==='ses'?' <span class="sm mut">· training</span>':''}</span><span class="r"><b>${fN(x.kg)} kg × ${x.reps}</b>${p?`<br><span class="sm" style="color:${dk>0||dr>0?'var(--ct)':'var(--mut)'};font-weight:600">${dk?(dk>0?'+':'')+fN(dk)+' kg':dr?(dr>0?'+':'')+dr+' reps':'gelijk'}</span>`:'<br><span class="sm mut">eerste</span>'}</span><button class="ib" data-a="prdel" data-id="${x.id}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`}).reverse().join('');
+    return `<li><span>${fD(x.date)}${x.src!=='man'?' <span class="sm mut">· training</span>':''}</span><span class="r"><b>${wt(x.kg,x.reps,n)}</b>${p?`<br><span class="sm" style="color:${dk>0||dr>0?'var(--ct)':'var(--mut)'};font-weight:600">${dk?(dk>0?'+':'')+fN(dk)+' kg':dr?(dr>0?'+':'')+dr+' reps':'gelijk'}</span>`:'<br><span class="sm mut">eerste</span>'}</span>${x.src==='auto'?'':`<button class="ib" data-a="prdel" data-id="${x.id}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</li>`}).reverse().join('');
   const f=l[0],d=Math.round((b.kg-f.kg)*100)/100;
   openSheet(`<h2>${esc(n)}</h2>
-   <div class="big" style="margin:6px 0 4px"><div><div class="fn"><span>${fN(b.kg)}</span><small>kg × ${b.reps}</small></div><div class="lb">beste · ${fD(b.date)}</div></div><div><div class="fn" style="color:var(--ct)">${d>0?'+'+fN(d):'0'}<small>kg</small></div><div class="lb">sinds ${fD(f.date)}</div></div></div>
+   <div class="big" style="margin:6px 0 4px"><div><div class="fn"><span>${isBW(n)&&!b.kg?b.reps:fN(b.kg)}</span><small>${isBW(n)&&!b.kg?'reps':'kg × '+b.reps}</small></div><div class="lb">beste · ${fD(b.date)}</div></div><div><div class="fn" style="color:var(--ct)">${d>0?'+'+fN(d):'0'}<small>kg</small></div><div class="lb">sinds ${fD(f.date)}</div></div></div>
    <div class="fig" id="prfig"></div>
    <div class="card" style="box-shadow:none;margin-top:12px"><ul class="hist">${rows}</ul></div>
    <div class="stack" style="margin-top:12px"><button class="btn pri w" data-a="prnew" data-n="${esc(n)}">+ Nieuwe PR voor ${esc(n)}</button><button class="btn w" data-a="prshare" data-n="${esc(n)}" data-kg="${b.kg}" data-r="${b.reps}" data-d="${b.date}">Deel als plaatje</button><button class="btn w" data-a="closesh">Sluiten</button></div>`);
@@ -1255,10 +1287,10 @@ function settingsSheet(){
    <p class="sm mut" style="margin:6px 2px 0">Voor nieuwe oefeningen. Per oefening aanpassen kan bij Schema.</p>
    <div class="sgh">Geluid en trillen</div>
    <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen na je rust en een feestje bij een record</span></span><span class="tg"></span></button>
-   <div class="fld" style="margin:10px 0 12px">Volume geluidjes<div class="seg" style="margin-top:8px;display:flex">${['Zacht','Normaal','Hard'].map((n,i)=>`<button data-a="vol" data-v="${i}" class="${(S.settings.vol??2)===i?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
+   <div class="fld" style="margin:6px 0 10px">Volume geluidjes<div class="seg" style="margin-top:8px;display:flex">${['Zacht','Normaal','Hard'].map((n,i)=>`<button data-a="vol" data-v="${i}" class="${(S.settings.vol??2)===i?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
    <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Kan je muziek pauzeren en tijdens je rust een speler bij de camera tonen</span></span><span class="tg"></span></button>
    <button class="sw${S.settings.vib!==false?' on':''}" data-a="vibt"><span class="sp"><b>Trillen</b><br><span class="sm mut">Een tikje bij elke actie (iPhone met iOS 18 of nieuwer)</span></span><span class="tg"></span></button>
-   <button class="btn w" data-a="fxtest" style="margin-top:10px">Test geluid en trillen</button><p class="mut sm" id="fxd" style="margin:8px 2px 0;min-height:1em"></p>
+   <button class="btn w" data-a="fxtest" style="margin-top:12px">Test geluid en trillen</button><p class="mut sm" id="fxd" style="margin:8px 2px 0;min-height:1em"></p>
    <div class="sgh">Weergave</div>
    <div class="fld" style="margin:0">Thema<div class="seg" style="margin-top:8px;display:flex">${[['auto','Automatisch'],['dark','Donker'],['light','Licht']].map(([k,n])=>`<button data-a="theme" data-v="${k}" class="${(S.settings.theme||'auto')===k?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
    <div class="fld" style="margin:14px 0 0">Schema's<div class="seg" style="margin-top:8px;display:flex">${[['0','Uitgeklapt'],['1','Ingeklapt']].map(([k,n])=>`<button data-a="plcol" data-v="${k}" class="${(S.settings.plcol?'1':'0')===k?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
@@ -1287,7 +1319,7 @@ function finishSheet(s,prs,hits){hits=hits||[];s.prs=prs.map(p=>p.name);
    <div class="sum"><div><b data-cu="${s.min}">${s.min}</b><span class="sm mut">minuten</span></div><div><b data-cu="${sets}">${sets}</b><span class="sm mut">sets</span></div><div><b data-cu="${Math.round(vol)}">${Math.round(vol).toLocaleString('nl-NL')}</b><span class="sm mut">kg volume</span></div></div>
    ${cmpPrev(s)}${bodyFig(mgCount([s]))}
    ${hits.map((g,i)=>`<div class="pr" style="--i:${i};background:color-mix(in srgb,#ffd166 22%,transparent)"><span>Doel gehaald!</span><b>${goalTitle(g)}</b></div>`).join('')}
-   ${prs.map((p,i)=>`<div class="pr" style="--i:${i+hits.length}"><span class="sp">${esc(p.name)}</span><b>${wt(p.kg,p.reps,p.name)}</b><button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" data-a="prshare" data-n="${esc(p.name)}" data-kg="${p.kg}" data-r="${p.reps}" data-d="${s.date}" aria-label="Deel record">Deel</button><button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" data-a="pradd" data-n="${esc(p.name)}" data-kg="${p.kg}" data-r="${p.reps}" data-d="${s.date}">Zet in PR's</button></div>`).join('')}
+   ${prs.map((p,i)=>`<div class="pr" style="--i:${i+hits.length}"><span class="sp">${esc(p.name)}</span><b>${wt(p.kg,p.reps,p.name)}</b><button class="btn" style="min-height:34px;padding:0 10px;font-size:13px" data-a="prshare" data-n="${esc(p.name)}" data-kg="${p.kg}" data-r="${p.reps}" data-d="${s.date}" aria-label="Deel record">Deel</button></div>`).join('')}
    <img id="shimg" class="shareimg" alt="Deelplaatje van deze training" hidden style="margin:6px 0 4px">
    <div class="stack" style="margin-top:8px"><button class="btn w" data-a="share">Deel als plaatje</button><button class="btn pri w" data-a="closesh">Top</button></div>`);
   makeShare(s);
@@ -1465,7 +1497,8 @@ document.addEventListener('click',ev=>{
   else if(a==='pv'){if(pView!==b.dataset.v)pvSet(b.dataset.v,Math.sign(PV.indexOf(b.dataset.v)-PV.indexOf(pView)))}
   else if(a==='pall'){pAll=!pAll;const c=$('#pvb');chDrop(c);safeSwap(c,()=>{c.innerHTML=pvBody();drawProg(c)})}
   else if(a==='pm'){pMode=b.dataset.m;document.querySelectorAll('.seg button[data-a=pm]').forEach(x=>x.classList.toggle('on',x===b));const c=$('#pvb');chDrop(c);drawProg(c)}
-  else if(a==='delbw'){if(bMode==='kg')S.bw=S.bw.filter(x=>x.date!==b.dataset.d);else{const m=S.meas.find(x=>x.date===b.dataset.d);if(m){if(PAIR[bMode]){delete m[bMode+'_l'];delete m[bMode+'_r']}else delete m[bMode];if(MK.every(k=>m[k]==null))S.meas=S.meas.filter(x=>x!==m)}}save();render(false)}
+  else if(a==='bwall'){bwAll=!bwAll;const c=$('#bwh');if(!c){render(false);return}const t=document.createElement('div');t.innerHTML=vBody();const n=t.querySelector('#bwh');safeSwap(c,()=>{c.innerHTML=n?n.innerHTML:''})}
+  else if(a==='delbw'){closeSheet();if(bMode==='kg')S.bw=S.bw.filter(x=>x.date!==b.dataset.d);else{const m=S.meas.find(x=>x.date===b.dataset.d);if(m){if(PAIR[bMode]){delete m[bMode+'_l'];delete m[bMode+'_r']}else delete m[bMode];if(MK.every(k=>m[k]==null))S.meas=S.meas.filter(x=>x!==m)}}save();render(false)}
   else if(a==='bm'){if(bMode===b.dataset.m)return;bMode=b.dataset.m;const y=scrollY,bd=$('#bdy'),sl=bd&&bd.querySelector('.chips')?bd.querySelector('.chips').scrollLeft:0;
     if(!bd){render(false);return}
     document.querySelectorAll('.ovf g[data-m]').forEach(g=>g.classList.toggle('on',g.dataset.m===bMode));

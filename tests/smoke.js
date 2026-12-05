@@ -35,6 +35,7 @@ ok('swipe gaat naar Oefeningen',await p.evaluate(()=>document.querySelector('#pv
 await swipe(320,-200);ok('swipe gaat naar Overzicht',await p.evaluate(()=>document.querySelector('#pvb').dataset.v==='ov'));
 await swipe(70,200);await swipe(70,200);
 ok('terug naar Records, geen losse buurpagina',await p.evaluate(()=>document.querySelector('#pvb').dataset.v==='rec'&&!document.querySelector('.pvp.nb')));
+ok('records komen vanzelf uit trainingen',await p.evaluate(()=>document.querySelectorAll('#pvb [data-a=prsh]').length>0));
 await p.click('[data-a=pv][data-v=ov]');await p.waitForTimeout(900);
 ok('tik op Overzicht toont grafiek',await p.evaluate(()=>document.querySelector('#pvb').dataset.v==='ov'&&!!document.querySelector('#pvb #vfig svg')));
 
@@ -54,6 +55,15 @@ const menu=await p.$('[data-a=setdel]');ok('ingedrukt houden opent verwijder-men
 if(menu){await menu.click();await p.waitForTimeout(700)}
 ok('set verwijderd',await p.evaluate(()=>JSON.parse(localStorage.getItem('flow.v1')).active.ex[0].sets.length)===n0-1);
 
+// gewicht: lijst max 5, alles tonen, ingedrukt houden = verwijderen
+await p.evaluate(()=>{const S=JSON.parse(localStorage.getItem('flow.v1'));S.bw=[];for(let i=0;i<8;i++)S.bw.push({date:new Date(Date.now()-i*3*864e5).toISOString().slice(0,10),kg:80+i/10});localStorage.setItem('flow.v1',JSON.stringify(S))});
+await p.reload();await p.waitForTimeout(900);await p.click('.tabs [data-tab=body]');await p.waitForTimeout(800);
+ok('gewichtslijst toont 5 regels',await p.evaluate(()=>document.querySelectorAll('.bwl li[data-d]').length===5));
+await p.click('[data-a=bwall]');await p.waitForTimeout(500);ok('alles tonen toont alle 8',await p.evaluate(()=>document.querySelectorAll('.bwl li[data-d]').length===8));
+const wb=await (await p.$('.bwl li[data-d]')).boundingBox();await tp('touchStart',wb.x+20,wb.y+20);await p.waitForTimeout(700);await tp('touchEnd');await p.waitForTimeout(700);
+const dm=await p.$('#pan [data-a=delbw]');ok('ingedrukt houden opent meting-menu',!!dm);if(dm){await dm.click();await p.waitForTimeout(600)}
+ok('meting verwijderd',await p.evaluate(()=>JSON.parse(localStorage.getItem('flow.v1')).bw.length===7));
+await p.click('.tabs [data-tab=train]');await p.waitForTimeout(500);
 // instellingen
 await p.evaluate(()=>scrollTo(0,0));await p.click('[data-a=settings]');await p.waitForTimeout(700);
 ok('instellingen: back-up direct boven Alles wissen',await p.evaluate(()=>{const t=document.querySelector('#pan').textContent;return t.indexOf('App-versie')<t.indexOf('Back-up')&&t.indexOf('Back-up')<t.indexOf('Alles wissen')}));
