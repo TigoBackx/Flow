@@ -96,7 +96,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 
 ## Design
 - Donker navy met bewegende golven (`#wave`, 30 fps, DPR ≤ 1.5). Licht thema bestaat ook. Kleuren per trainingsdag via `--c`/`--c2` (`setPal`).
-- Header `.top` compact: 4 px onder de safe-area, vervaging (`::before`) loopt maar 10 px door. De gebruiker wil titel, knop en vervaging zo hoog mogelijk.
+- Header `.top`: 9 px onder de safe-area, vervaging (`::before`) loopt 14 px door. Gekozen als midden tussen 14/18 (te laag) en 4/10 (te hoog).
 - Kaarten `.card`, knoppen `.btn` / `.btn.pri`, kleine labels `.sm.mut`, kopjes in de instellingen `.sgh`.
 - Animaties met `var(--ease)` en `var(--spring)`, en rekening houden met `RM` (prefers-reduced-motion).
 - Alles moet soepel en mooi blijven. Een snelheidswinst mag nooit zichtbaar iets veranderen. Overzichtelijk boven volledig.
