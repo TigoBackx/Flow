@@ -745,10 +745,11 @@ document.addEventListener('click',ev=>{const t=ev.target;
     else snd.soft()};
   /* knoppen zonder eigen geluid: meteen tikken (niet pas na het opbouwen van het scherm) */
   const key=el.id==='sh'?'#sh':el.dataset&&(el.dataset.a||(el.dataset.tab&&'tab'))||null,known=key&&FBK.get(key);
-  let early=false;if(known===false){fb();early=true;fbAt=performance.now()}
+  /* FBK: true = heeft (soms) een eigen geluid, blijft true; getal = zo vaak op rij zonder eigen geluid. Pas vanaf 3 meteen tikken. */
+  let early=false;if(typeof known==='number'&&known>=3){fb();early=true;fbAt=performance.now()}
   const t0=performance.now();
-  setTimeout(()=>{const own=early?lastSnd>fbAt+1:lastSnd>=t0-5;if(key&&FBK.get(key)!==own){FBK.set(key,own);try{localStorage.setItem('flow.snd',JSON.stringify([...FBK]))}catch(e){}}if(early||own)return;fb()},0)},{capture:true});
-const FBK=new Map((()=>{try{return JSON.parse(localStorage.getItem('flow.snd'))||[]}catch(e){return[]}})());let fbAt=0;
+  setTimeout(()=>{const own=early?lastSnd>fbAt+1:lastSnd>=t0-5;if(key&&known!==true){const v=own?true:Math.min(9,(known|0)+1);if(v!==known){FBK.set(key,v);try{localStorage.setItem('flow.snd2',JSON.stringify([...FBK]))}catch(e){}}}if(early||own)return;fb()},0)},{capture:true});
+const FBK=new Map((()=>{try{localStorage.removeItem('flow.snd');return JSON.parse(localStorage.getItem('flow.snd2'))||[]}catch(e){return[]}})());let fbAt=0;if(!FBK.has('ck'))FBK.set('ck',true);
 /* audio al wakker maken zodra je vinger een knop raakt */
 addEventListener('touchstart',e=>{if(S.settings.sound===false)return;const t=e.target;if(t.closest&&t.closest('button,[data-a],[data-tab],.tap,label.hz')&&!t.closest('input,textarea,select'))audio()},{passive:true,capture:true});
 
@@ -1241,7 +1242,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=56;
+const APP_VERSION=57;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();

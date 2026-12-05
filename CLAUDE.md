@@ -81,7 +81,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - Volume per geluid via `NORM` (alle geluiden genormaliseerd naar ~-9 dB), `VOL=[1,2.2,4]`
   - `audioOff` pauzeert de context (niet sluiten) na 8 s stilte (1,2 s bij "ook op stil"). `susP`/`resP`/`resAt` voorkomen dat pauzeren en hervatten door elkaar lopen; hangt hervatten >0,9 s, dan wordt de context opnieuw gemaakt.
   - `touchstart` (capture) wekt de audio al vóór de klik. Tab-wissel: eerst `snd.swoosh()`, dan `render()`.
-  - Terugval-tik bij knoppen zonder eigen geluid: `FBK` onthoudt per `data-a`/tab/sheet of er een eigen geluid kwam (opgeslagen in `localStorage['flow.snd']`), zodat de tik meteen klinkt.
+  - Terugval-tik bij knoppen zonder eigen geluid: `FBK` onthoudt per `data-a`/tab/sheet of er een eigen geluid kwam (`localStorage['flow.snd2']`). Eén keer een eigen geluid = voorgoed 'eigen'; pas na 3× op rij zonder eigen geluid klinkt de tik meteen (anders dubbel geluid, bv. bij afvinken met lege velden).
   - `setSession`: `navigator.audioSession` 'playback' als "ook op stil" aan staat, anders 'ambient'
 - Golven: `waveWorker` tekent `#wave` en de hero-golf (`heroWave`) in een Worker via OffscreenCanvas; berichten via `wPost`, energie-pulsen via `wEn(set,add)`. Zonder OffscreenCanvas tekent de oude main-thread-lus (`wframe`).
 - Hero-rand: `<i class="hb">` met een draaiend kegelverloop (`spinr`, alleen transform). Opgemaakte getallen/datums via vaste `Intl`-objecten (`NFc`, `NFn`, `DFs`, `DFm`, `DFw`).
@@ -92,7 +92,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - `sessions`: [{id, date:'YYYY-MM-DD', ts, dayId, name, min, ex:[{name, mg, sets:[{kg, reps}]}], prs:[namen]}]. Gesorteerd op ts.
 - `active`: de lopende training ({dayId, start, ex:[{name, sets:[{kg:'', reps:'', done, sug, up, inc}]}], cur:[ei,si], tm}). Waarden zijn tekst tot `finish()`.
 - `prs`: [{id, name, kg, reps, date, ts, src}] (src 'man'/'ses'; alleen reps 1 wordt getoond). `goals`: [{id, type, name, kg, reps, start, hit}]. `bw`: [{date, kg}] (1 per dag).
-- Los daarvan: `localStorage['flow.snd']` = geleerde geluid-tabel van `FBK` (mag weg, wordt opnieuw geleerd).
+- Los daarvan: `localStorage['flow.snd2']` = geleerde geluid-tabel van `FBK` (mag weg, wordt opnieuw geleerd).
 - `meas`: [{date, borst, taille, heup, arm_l, arm_r, bb_l, bb_r, kuit_l, kuit_r}]. `skips`: ['weekstart:dayId'].
 - `settings`:
   - instellingen: sound, vol (0-2), loud, vib, rest (sec), theme, plcol
