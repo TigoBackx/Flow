@@ -11,7 +11,7 @@ await p.addInitScript(()=>{delete Navigator.prototype.vibrate});
 await p.goto(URL);await p.waitForTimeout(400);
 // testdata: 5 weken trainingen voor elk schema
 await p.evaluate(()=>{const S=JSON.parse(localStorage.getItem('flow.v1'));const t=Date.now();S.sessions=[];
-  for(let w=4;w>=0;w--)S.plan.forEach((d,j)=>{const dt=new Date(t-(w*7+j*2+1)*864e5);S.sessions.push({id:'q'+w+j,date:dt.toISOString().slice(0,10),ts:dt.getTime(),dayId:d.id,name:d.name,min:55,ex:d.ex.slice(0,6).map((e,k)=>({name:e.name,mg:e.mg,sets:[1,2,3].map(()=>({kg:30+k*8,reps:8}))})),prs:[]})});
+  for(let w=4;w>=0;w--)S.plan.forEach((d,j)=>{const dt=new Date(t-(w*7+j*2+1)*864e5);S.sessions.push({id:'q'+w+j,date:dt.toISOString().slice(0,10),ts:dt.getTime(),dayId:d.id,name:d.name,min:55,ex:d.ex.slice(0,6).map((e,k)=>({name:e.name,mg:e.mg,sets:[1,2,3].map(i=>({kg:30+k*8+(i===3&&k===0?20:0),reps:i===3&&k===0?1:8}))})),prs:[]})});
   S.sessions.sort((a,b)=>a.ts-b.ts);S.settings.lastBackup=t;S.active=null;localStorage.setItem('flow.v1',JSON.stringify(S))});
 await p.reload();await p.waitForTimeout(1000);
 const cdp=await ctx.newCDPSession(p);const tp=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
@@ -35,7 +35,7 @@ ok('swipe gaat naar Oefeningen',await p.evaluate(()=>document.querySelector('#pv
 await swipe(320,-200);ok('swipe gaat naar Overzicht',await p.evaluate(()=>document.querySelector('#pvb').dataset.v==='ov'));
 await swipe(70,200);await swipe(70,200);
 ok('terug naar Records, geen losse buurpagina',await p.evaluate(()=>document.querySelector('#pvb').dataset.v==='rec'&&!document.querySelector('.pvp.nb')));
-ok('records komen vanzelf uit trainingen',await p.evaluate(()=>document.querySelectorAll('#pvb [data-a=prsh]').length>0));
+ok('records: alleen 1 rep, vanzelf uit trainingen',await p.evaluate(()=>{const l=[...document.querySelectorAll('#pvb [data-a=prsh]')];const n=new Set(JSON.parse(localStorage.getItem('flow.v1')).plan.map(d=>d.ex[0].name)).size;return l.length===n&&l.every(x=>!/×/.test(x.textContent))}));
 await p.click('[data-a=pv][data-v=ov]');await p.waitForTimeout(900);
 ok('tik op Overzicht toont grafiek',await p.evaluate(()=>document.querySelector('#pvb').dataset.v==='ov'&&!!document.querySelector('#pvb #vfig svg')));
 

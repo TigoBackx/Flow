@@ -260,6 +260,10 @@ html{overflow-x:clip}.pvp{display:none}.pvp.on{display:block}#pvw{--pvx:18px;pos
 .mgr{display:grid;grid-template-columns:84px minmax(0,1fr) 28px;align-items:center;gap:10px;padding:5px 0;font-size:14px}
 .mgr .bar{margin:0;height:10px}
 .mgr b{text-align:right;font-variant-numeric:tabular-nums}
+.mgw{display:grid;grid-template-columns:38% minmax(0,1fr);gap:14px;align-items:center;margin-top:8px}.mgw .bf{margin:0}.mgw .mgr{grid-template-columns:72px minmax(0,1fr) 22px;gap:8px}
+.pdt{font-size:24px;font-weight:600;line-height:1.15;margin:10px 0 0}
+.top h1.act{font-size:24px;line-height:1.15}
+.wk .clock{font:700 34px Sora,sans-serif;color:var(--ink);margin:0}
 .recs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
 .recs div{padding:8px 2px;border-radius:14px;background:var(--card2);text-align:center;animation:pop .5s var(--spring) both;animation-delay:calc(.3s + var(--i)*60ms)}
 .recs b{display:block;font:700 15px Sora,sans-serif;white-space:nowrap}
@@ -913,7 +917,7 @@ function render(anim){
   setPal(pal(d||{col:0}));
   document.body.classList.toggle('training',tab==='train'&&!!S.active);
   const T={train:'Flow',plan:'Schema',prog:'Progressie',body:'Gewicht'};
-  $('#ttl').innerHTML=tab==='train'&&S.active?`<small>Bezig</small>${esc(WD[(day(S.active.dayId)||{}).wd]||'Training')}`:esc(T[tab]);
+  const act=tab==='train'&&S.active,wdN=act&&WD[(day(S.active.dayId)||{}).wd];$('#ttl').classList.toggle('act',!!act);$('#ttl').innerHTML=act?`<small>Bezig${wdN?' · '+esc(wdN):''}</small>${esc(S.active.name||wdN||'Training')}`:esc(T[tab]);
   if(anim!==false&&!RM.matches)$('#ttl').animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.9,.25,1)'});
   v.innerHTML=tab==='train'?(S.active?vActive():vStart()):tab==='plan'?vPlan():tab==='prog'?vProg():vBody();
   v.classList.remove('vin-r','vin-l','st');
@@ -958,7 +962,7 @@ function prog(){let t=0,d=0;if(!S.active)return{t,d};for(const e of S.active.ex)
 function vActive(){
   const a=S.active,{t,d}=prog();
   return `<div class="wk"><div class="ring" id="pring"><svg viewBox="0 0 84 84"><circle class="bgc" cx="42" cy="42" r="35"/><circle class="fg" cx="42" cy="42" r="35" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-(t?d/t*100:0)}"/></svg><span>${d}/${t}</span></div>
-    <div class="sp"><h2>${esc(a.name)}</h2><div class="clock" id="clock">0:00</div></div></div>
+    <div class="sp"><div class="clock" id="clock">0:00</div><div class="sm mut" id="pdone">${d} van ${t} sets klaar</div></div></div>
   ${a.ex.map((e,i)=>exCard(e,i)).join('')}
   <button class="btn w" data-a="addex">+ Oefening toevoegen</button>
   <div class="row" style="margin-top:12px"><button class="btn" data-a="cancel">Stoppen</button><button class="btn pri sp" data-a="finish">Training afronden</button></div>`;
@@ -980,7 +984,7 @@ function setRow(s,j,p,nm,pr){const bw=isBW(nm);
   return `<div class="sr${s.done?' done':''}" data-s="${j}"><span class="n">${j+1}</span><span class="pv">${pr?PRB:''}${p?(bw?(p.kg?'+'+fN(p.kg)+' × '+p.reps:p.reps+' reps'):fN(p.kg)+' × '+p.reps):'–'}</span><input class="kg${c}" inputmode="decimal" aria-label="${bw?'Extra gewicht':'Gewicht'} set ${j+1}" value="${esc(s.kg)}" placeholder="${bw?'+kg':'kg'}"><input class="rp${c}" inputmode="numeric" aria-label="Herhalingen set ${j+1}" value="${esc(s.reps)}" placeholder="reps"><button class="ck" data-a="ck" aria-label="Set afvinken">${CHECK}</button></div>`;
 }
 function markNow(){if(!S.active)return;const i=S.active.ex.findIndex(x=>x.sets.some(y=>!y.done));document.querySelectorAll('.ex[data-e]').forEach(c=>c.classList.toggle('now',+c.dataset.e===i))}
-function updRing(){markNow();const{t,d}=prog(),r=$('#pring');if(!r)return;r.querySelector('.fg').style.strokeDashoffset=100-(t?d/t*100:0);const sp=r.querySelector('span');sp.textContent=d+'/'+t;if(!RM.matches)sp.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'})}
+function updRing(){markNow();const{t,d}=prog(),r=$('#pring');if(!r)return;r.querySelector('.fg').style.strokeDashoffset=100-(t?d/t*100:0);const sp=r.querySelector('span');sp.textContent=d+'/'+t;const pd=$('#pdone');if(pd)pd.textContent=d+' van '+t+' sets klaar';if(!RM.matches)sp.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'})}
 function refreshCard(i){const old=document.querySelector(`.ex[data-e="${i}"]`);if(!old)return;const t=document.createElement('div');t.innerHTML=exCard(S.active.ex[i],i);old.replaceWith(t.firstElementChild);placeStp(false)}
 
 let plOpen=null;
@@ -990,7 +994,7 @@ function pdList(d){const ul=`<ul class="exl">${d.ex.map(e=>`<li><span class="sp"
   const o=plOpen.has(d.id),sets=d.ex.reduce((a,e)=>a+(+e.sets||0),0),mg=[...new Set(d.ex.map(e=>e.mg||mgOf(e.name)).filter(Boolean))].slice(0,3).join(', ');
   return `<button class="pdsum${o?' open':''}" data-a="pdt" data-d="${d.id}" aria-expanded="${o}"><span>${d.ex.length} oefeningen · ${sets} sets${mg?' · '+esc(mg):''}</span><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="pdx${o?' open':''}"><div>${ul}</div></div>`}
 function vPlan(){
-  return planOrder().map(d=>d._ed?planEdit(d):`<div class="card pd" style="${palStyle(d)}" data-pd="${d.id}"><div class="row"><span class="dot">${esc((WD[d.wd]||'?').slice(0,2))}</span><div class="sp"><div class="sm" style="color:var(--ct);font-weight:600">${esc(WD[d.wd]||'Geen vaste dag')}</div><h2 style="font-size:21px;font-weight:600">${esc(d.name)}</h2></div><button class="ib" data-a="copyday" data-d="${d.id}" aria-label="Kopieer naar andere dag"><svg class="i" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg></button><button class="btn" style="min-height:44px;padding:0 16px" data-a="edit" data-d="${d.id}">Bewerk</button></div>
+  return planOrder().map(d=>d._ed?planEdit(d):`<div class="card pd" style="${palStyle(d)}" data-pd="${d.id}"><div class="row"><span class="dot">${esc((WD[d.wd]||'?').slice(0,2))}</span><div class="sp sm" style="color:var(--ct);font-weight:600">${esc(WD[d.wd]||'Geen vaste dag')}</div><button class="ib" data-a="copyday" data-d="${d.id}" aria-label="Kopieer naar andere dag"><svg class="i" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg></button><button class="ib" data-a="edit" data-d="${d.id}" aria-label="Bewerk"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></button></div><h2 class="pdt">${esc(d.name)}</h2>
     ${d.tag?`<div style="margin-top:12px"><span class="tag">${esc(d.tag)}</span></div>`:''}
     ${pdList(d)}</div>`).join('')
   +`<div class="stack"><button class="btn pri w" data-a="impnew"><svg class="i" viewBox="0 0 24 24" style="margin-right:8px"><path d="M4 7V5.5A1.5 1.5 0 0 1 5.5 4H7M17 4h1.5A1.5 1.5 0 0 1 20 5.5V7M20 17v1.5a1.5 1.5 0 0 1-1.5 1.5H17M7 20H5.5A1.5 1.5 0 0 1 4 18.5V17M8 9h8M8 12h8M8 15h5"/></svg>Schema maken uit tekst of foto</button><button class="btn w" data-a="addday">+ Trainingsdag toevoegen</button></div>`;
@@ -1035,8 +1039,8 @@ function pvBody(v){v=v||pView;
    <div class="sm mut" style="margin-top:14px">Zwaarste kg per aantal reps</div>
    <div class="recs">${recs.map(([n,v],i)=>`<div style="--i:${i}"><b>${v==null?'–':fN(v)}</b><span>${n}×</span></div>`).join('')}</div></div>
   <div class="card"><ul class="hist">${hist.slice(0,pAll?6:3).map(s=>{const e=s.ex.find(x=>x.name===pSel);return `<li class="tap" data-a="ses" data-id="${s.id}"><span>${fD(s.date)}</span><span class="r">${setsLine(e.sets,pSel)}</span></li>`}).join('')}</ul>${hist.length>3?`<button class="lnk" style="padding-top:10px" data-a="pall">${pAll?'Minder tonen':'Meer tonen'}</button>`:''}</div>`;
-  return mgGap()+top+`<div class="card">${hd('body','Sets per spiergroep')}${bodyFig(mg)}<div class="sm mut" style="margin:4px 0 10px">Laatste 7 dagen · 10 tot 20 sets per week is een veelgebruikte richtlijn voor spiergroei</div>
-   ${mgl.map(([m,n],i)=>`<div class="mgr"><span>${m}</span><div class="bar"><i style="--w:${(n/mmax*100).toFixed(1)}%;--i:${i}"></i></div><b>${n}</b></div>`).join('')}</div>
+  return mgGap()+top+`<div class="card">${hd('body','Sets per spiergroep')}<div class="mgw">${bodyFig(mg)}<div>${mgl.map(([m,n],i)=>`<div class="mgr"><span>${m}</span><div class="bar"><i style="--w:${(n/mmax*100).toFixed(1)}%;--i:${i}"></i></div><b>${n}</b></div>`).join('')}</div></div>
+   <div class="sm mut" style="margin:10px 0 0">Laatste 7 dagen · 10 tot 20 sets per week is een veelgebruikte richtlijn voor spiergroei</div></div>
   <div class="card">${hd('bars','Volume per training')}<div class="sm mut" style="margin-top:4px">Totaal getilde kg (gewicht × reps), laatste 12 trainingen</div><div class="fig" id="vfig"></div></div>`;
 }
 function drawProg(r){r=r||document;
@@ -1170,7 +1174,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=50;
+const APP_VERSION=51;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1182,26 +1186,27 @@ addEventListener('load',()=>setTimeout(()=>checkUpdate(true),1500));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ================= PR-schema ================= */
 const prKey=x=>x.date+(x.ts||0).toString().padStart(14,'0');
-function autoPrs(){const best={},out=[];for(const s of S.sessions)for(const e of s.ex){let top=null;for(const x of e.sets)if(x.reps>0&&(x.kg>0||isBW(e.name))&&prBetter(x,top))top=x;
+function autoPrs(){const best={},out=[];for(const s of S.sessions)for(const e of s.ex){let top=null;for(const x of e.sets)if(x.reps===1&&x.kg>0&&prBetter(x,top))top=x;
   if(top&&prBetter(top,best[e.name])){best[e.name]=top;out.push({id:'a:'+s.id+':'+e.name,name:e.name,kg:top.kg,reps:top.reps,date:s.date,ts:s.ts||0,src:'auto'})}}return out}
 function prGroups(){const g={},same=(a,b)=>a.name===b.name&&a.date===b.date&&a.kg===b.kg&&a.reps===b.reps;
-  for(const x of [...S.prs,...autoPrs().filter(a=>!S.prs.some(m=>same(a,m)))])(g[x.name]=g[x.name]||[]).push(x);for(const k in g)g[k].sort((a,b)=>prKey(a)<prKey(b)?-1:1);return g}
+  const man=S.prs.filter(x=>x.reps===1);for(const x of [...man,...autoPrs().filter(a=>!man.some(m=>same(a,m)))])(g[x.name]=g[x.name]||[]).push(x);for(const k in g)g[k].sort((a,b)=>prKey(a)<prKey(b)?-1:1);return g}
 const prBetter=(a,b)=>!b||a.kg>b.kg||(a.kg===b.kg&&a.reps>b.reps);
+const prW=(kg,n)=>(isBW(n)?'+':'')+fN(kg)+' kg';
 function prBest(l){let b=null;for(const x of l)if(prBetter(x,b))b=x;return b}
 let prAll=false;
 function prCard(){const g=prGroups(),names=Object.keys(g).sort((a,b)=>{const x=g[a][g[a].length-1],y=g[b][g[b].length-1];return prKey(x)<prKey(y)?1:-1});
   const show=prAll?names:names.slice(0,5);
   return `<div class="card">${hd('trophy',"PR's",'<button class="btn" style="min-height:40px;padding:0 14px" data-a="prnew">+ PR</button>')}
    ${names.length?`<ul class="hist" style="margin-top:8px">${show.map(n=>{const l=g[n],b=prBest(l),f=l[0],d=Math.round((b.kg-f.kg)*100)/100;
-     return `<li class="tap" data-a="prsh" data-n="${esc(n)}"><span><b>${esc(n)}</b><br><span class="sm mut">${fD(b.date)}${l.length>1?` · ${l.length} keer`:''}</span></span><span class="r"><b>${wt(b.kg,b.reps,n)}</b>${d>0?`<br><span class="sm" style="color:var(--ct);font-weight:600">+${fN(d)} kg</span>`:''}</span></li>`}).join('')}</ul>
+     return `<li class="tap" data-a="prsh" data-n="${esc(n)}"><span><b>${esc(n)}</b><br><span class="sm mut">${fD(b.date)}${l.length>1?` · ${l.length} keer`:''}</span></span><span class="r"><b>${prW(b.kg,n)}</b>${d>0?`<br><span class="sm" style="color:var(--ct);font-weight:600">+${fN(d)} kg</span>`:''}</span></li>`}).join('')}</ul>
      ${names.length>5?`<button class="btn w" style="margin-top:10px;min-height:42px" data-a="prall">${prAll?'Minder tonen':`Alle ${names.length} PR's`}</button>`:''}`
-   :`<p class="mut" style="margin:10px 0 0">Je zwaarste sets uit je trainingen komen hier vanzelf te staan. Met + PR log je een lift die je buiten de app deed.</p>`}</div>`}
+   :`<p class="mut" style="margin:10px 0 0">Alleen 1 rep max. Doe je in een training een set van 1 rep, dan komt die hier vanzelf te staan. Met + PR log je er een die je buiten de app deed.</p>`}</div>`}
 function prSheet(n){const l=prGroups()[n]||[];if(!l.length){closeSheet();return}const b=prBest(l);
   const rows=l.map((x,i)=>{const p=l[i-1];const dk=p?Math.round((x.kg-p.kg)*100)/100:null,dr=p&&x.kg===p.kg?x.reps-p.reps:0;
-    return `<li><span>${fD(x.date)}${x.src!=='man'?' <span class="sm mut">· training</span>':''}</span><span class="r"><b>${wt(x.kg,x.reps,n)}</b>${p?`<br><span class="sm" style="color:${dk>0||dr>0?'var(--ct)':'var(--mut)'};font-weight:600">${dk?(dk>0?'+':'')+fN(dk)+' kg':dr?(dr>0?'+':'')+dr+' reps':'gelijk'}</span>`:'<br><span class="sm mut">eerste</span>'}</span>${x.src==='auto'?'':`<button class="ib" data-a="prdel" data-id="${x.id}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</li>`}).reverse().join('');
+    return `<li><span>${fD(x.date)}${x.src!=='man'?' <span class="sm mut">· training</span>':''}</span><span class="r"><b>${prW(x.kg,n)}</b>${p?`<br><span class="sm" style="color:${dk>0||dr>0?'var(--ct)':'var(--mut)'};font-weight:600">${dk?(dk>0?'+':'')+fN(dk)+' kg':dr?(dr>0?'+':'')+dr+' reps':'gelijk'}</span>`:'<br><span class="sm mut">eerste</span>'}</span>${x.src==='auto'?'':`<button class="ib" data-a="prdel" data-id="${x.id}" aria-label="Verwijder"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</li>`}).reverse().join('');
   const f=l[0],d=Math.round((b.kg-f.kg)*100)/100;
   openSheet(`<h2>${esc(n)}</h2>
-   <div class="big" style="margin:6px 0 4px"><div><div class="fn"><span>${isBW(n)&&!b.kg?b.reps:fN(b.kg)}</span><small>${isBW(n)&&!b.kg?'reps':'kg × '+b.reps}</small></div><div class="lb">beste · ${fD(b.date)}</div></div><div><div class="fn" style="color:var(--ct)">${d>0?'+'+fN(d):'0'}<small>kg</small></div><div class="lb">sinds ${fD(f.date)}</div></div></div>
+   <div class="big" style="margin:6px 0 4px"><div><div class="fn"><span>${isBW(n)?'+':''}${fN(b.kg)}</span><small>kg</small></div><div class="lb">1 rep max · ${fD(b.date)}</div></div><div><div class="fn" style="color:var(--ct)">${d>0?'+'+fN(d):'0'}<small>kg</small></div><div class="lb">sinds ${fD(f.date)}</div></div></div>
    <div class="fig" id="prfig"></div>
    <div class="card" style="box-shadow:none;margin-top:12px"><ul class="hist">${rows}</ul></div>
    <div class="stack" style="margin-top:12px"><button class="btn pri w" data-a="prnew" data-n="${esc(n)}">+ Nieuwe PR voor ${esc(n)}</button><button class="btn w" data-a="prshare" data-n="${esc(n)}" data-kg="${b.kg}" data-r="${b.reps}" data-d="${b.date}">Deel als plaatje</button><button class="btn w" data-a="closesh">Sluiten</button></div>`);
@@ -1210,8 +1215,8 @@ function prNewSheet(n){const b=n?prBest(prGroups()[n]||[]):null;
   openSheet(`<h2>Nieuwe PR</h2>
    <label class="fld">Oefening<input id="prn" list="prnames" value="${n?esc(n):''}" placeholder="bijv. Bench press" autocomplete="off"></label>
    <datalist id="prnames">${[...new Set([...Object.keys(prGroups()),...allNames()])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-   <div class="two"><label class="fld" style="margin:0">Kg<input id="prkg" inputmode="decimal" placeholder="${b?fN(b.kg):'100'}"></label><label class="fld" style="margin:0">Reps<input id="prrp" inputmode="numeric" value="1"></label></div><label class="fld" style="margin:12px 0 0">Datum<input id="prd" type="date" value="${ymd(new Date())}"></label>
-   ${b?`<p class="sm mut" style="margin:10px 0 0">Huidige beste: ${fN(b.kg)} kg × ${b.reps} (${fD(b.date)})</p>`:''}
+   <div class="two"><label class="fld" style="margin:0">Kg (1 rep)<input id="prkg" inputmode="decimal" placeholder="${b?fN(b.kg):'100'}"></label><label class="fld" style="margin:0">Datum<input id="prd" type="date" value="${ymd(new Date())}"></label></div>
+   ${b?`<p class="sm mut" style="margin:10px 0 0">Huidige 1 rep max: ${fN(b.kg)} kg (${fD(b.date)})</p>`:''}
    <button class="btn pri w" style="margin-top:14px" data-a="prsave">Opslaan</button>`)}
 function prAdd(name,kg,reps,date,src){const l=prGroups()[name]||[],old=prBest(l),x={id:uid(),name,kg,reps,date,ts:Date.now(),src};S.prs.push(x);save();return prBetter(x,old)&&!!old}
 /* ================= schema maken uit tekst / foto ================= */
@@ -1531,7 +1536,7 @@ document.addEventListener('click',ev=>{
   else if(a==='prnew')prNewSheet(b.dataset.n||'');
   else if(a==='prsh')prSheet(b.dataset.n);
   else if(a==='prall'){prAll=!prAll;render(false)}
-  else if(a==='prsave'){const n=$('#prn').value.trim(),kg=num($('#prkg').value),r=parseInt($('#prrp').value,10)||1,d=$('#prd').value||ymd(new Date());
+  else if(a==='prsave'){const n=$('#prn').value.trim(),kg=num($('#prkg').value),r=1,d=$('#prd').value||ymd(new Date());
     const bad=!n?$('#prn'):kg==null||kg<=0?$('#prkg'):null;if(bad){bad.classList.remove('shake');void bad.offsetWidth;bad.classList.add('shake');return}
     const up=prAdd(n,kg,r,d,'man');closeSheet();render(false);if(up){confetti();snd.win();vib([30,50,30]);toast('Nieuwe PR!')}else{snd.done();toast('PR opgeslagen')}}
   else if(a==='pradd'){if(b.dataset.done)return;prAdd(b.dataset.n,+b.dataset.kg,+b.dataset.r,b.dataset.d,'ses');b.dataset.done=1;b.textContent='In je PR\'s ✓';b.classList.add('pri');snd.done();if(tab==='prog')render(false)}
