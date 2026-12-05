@@ -115,6 +115,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .sr.hd{font-size:12px;color:var(--mut);padding-block:0}
 .sr .n{font:700 16px Sora,sans-serif;text-align:center}
 .sr .pv{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prb{display:inline-block;font:800 10px/1 Sora,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(135deg,var(--c),var(--c2));padding:4px 6px;border-radius:7px;margin-right:6px;vertical-align:1px;box-shadow:0 3px 10px color-mix(in srgb,var(--c) 40%,transparent)}
+.prb.new{animation:prPop .6s var(--spring) backwards .12s}
+@keyframes prPop{from{transform:scale(.3);opacity:0}}
 .sr input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);text-align:center;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;transition:background .3s,border-color .3s,color .3s}
 .sr input.sug{color:var(--mut);font-weight:500}
 .sr input:focus{border-color:var(--c);outline:0;background:color-mix(in srgb,var(--c) 10%,transparent)}
@@ -165,6 +168,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .impv{display:grid;gap:6px;margin:4px 0 12px}.impv>div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);animation:up .4s var(--ease) both;animation-delay:calc(var(--i)*35ms)}
 .impv b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.impv span{font-size:13px;color:var(--mut);white-space:nowrap}
 .impv .mg{font-size:11px;font-weight:700;color:var(--ct);background:color-mix(in srgb,var(--c) 16%,transparent);padding:3px 8px;border-radius:99px}
+.sgh{font:700 11px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:26px 2px 8px}
 .sw{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;text-align:left}
 .sw .tg{width:52px;height:32px;border-radius:99px;background:var(--card2);border:1px solid var(--line);position:relative;transition:background .3s}
 .sw .tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .45s var(--spring)}
@@ -323,6 +327,7 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const agoH=s=>{const n=Math.round((pYmd(ymd(new Date()))-pYmd(s))/864e5),u=(v,t)=>`${v}<small style="font:600 13px Inter,sans-serif;color:var(--mut);margin-left:4px">${t}</small>`;const w=t=>`<span style="font-size:20px">${t}</span>`;return n<=0?w('vandaag'):n===1?w('gisteren'):n<14?u(n,'dagen'):n<60?u(Math.round(n/7),'weken'):u(Math.round(n/30),'mnd')};
 const fD=s=>pYmd(s).toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 const fN=n=>(Math.round(n*100)/100).toLocaleString('nl-NL');
@@ -858,7 +863,7 @@ function vStart(){
     <div class="when">${when}${d.wd>=0?' · '+WD[d.wd]:''}</div>
     <h2>${esc(d.name)}</h2>
     ${d.tag?`<div><span class="tag">${esc(d.tag)}</span></div>`:''}
-    <div class="meta"><div><b data-cu="${d.ex.length}">${d.ex.length}</b><span class="sm mut">oefeningen</span></div><div><b data-cu="${sets}">${sets}</b><span class="sm mut">sets</span></div><div><b>${last?fD(last.date):'–'}</b><span class="sm mut">vorige keer</span></div></div>
+    <div class="meta"><div><b data-cu="${d.ex.length}">${d.ex.length}</b><span class="sm mut">oefeningen</span></div><div><b data-cu="${sets}">${sets}</b><span class="sm mut">sets</span></div><div><b>${last?agoH(last.date):'–'}</b><span class="sm mut">vorige keer</span></div></div>
     ${up?`<div class="sm" style="margin:-6px 0 14px;color:var(--ct);font-weight:600">${up} ${up===1?'oefening mag':'oefeningen mogen'} zwaarder vandaag</div>`:''}
     <button class="btn pri w" data-a="start" data-d="${d.id}">Start training</button></div>
   ${bkRem()}${missed().map(x=>`<div class="card miss" style="${palStyle(x.d)}"><div class="hd2">${ic('miss')}<div class="sp"><b>${esc(x.d.name)} gemist</b><div class="sm mut">${WD[x.d.wd]} · wil je hem nog inhalen?</div></div></div><div class="row" style="margin-top:12px"><button class="btn sp" data-a="skipmiss" data-k="${x.k}">Overslaan</button><button class="btn pri sp" data-a="start" data-d="${x.d.id}">Nu inhalen</button></div></div>`).join('')}
@@ -883,12 +888,15 @@ function exCard(e,i){
   const upr=e.sets.find(s=>s.up&&!s.done),up=!!upr;
   return `<section class="card ex${full?' full':''}${S.active&&S.active.ex.findIndex(x=>x.sets.some(y=>!y.done))===i?' now':''}" data-e="${i}"><div class="exh"><div class="sp"><h3>${esc(e.name)}${full?`<span class="badge">${CHECK}</span>`:''}</h3><p>${esc(e.target||'')} · rust ${fmtRest(e.rest||180)}${up?` · <span style="color:var(--ct);font-weight:600">+${fN(upr&&upr.inc||0)} kg</span>`:''}</p></div><button class="ib" data-a="swap" data-e="${i}" aria-label="Oefening aanpassen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button></div>
   ${full?'':stuckTip(e)}<div class="sr hd"><span style="text-align:center">Set</span><span>Vorige</span><span style="text-align:center">kg</span><span style="text-align:center">Reps</span><span></span></div>
-  ${e.sets.map((s,j)=>setRow(s,j,prev[j],e.name)).join('')}
+  ${(()=>{const pi=livePR(e);return e.sets.map((s,j)=>setRow(s,j,prev[j],e.name,j===pi)).join('')})()}
   <button class="addset" data-a="addset" data-e="${i}">+ Set toevoegen</button></section>`;
 }
-function setRow(s,j,p,nm){const bw=isBW(nm);
+/* welke set (index) is nu een record t.o.v. alle eerdere trainingen; -1 = geen */
+function livePR(e){const old=best(e.name);if(!old)return -1;let bi=-1,bv=old.v+.01;e.sets.forEach((x,j)=>{if(!x.done)return;const k=num(x.kg)||0,r=num(x.reps);if(!r)return;const v=e1(k,r,e.name);if(v>bv){bv=v;bi=j}});return bi}
+const PRB='<b class="prb">PR</b>';
+function setRow(s,j,p,nm,pr){const bw=isBW(nm);
   const c=s.sug&&!s.done?' sug':'';
-  return `<div class="sr${s.done?' done':''}" data-s="${j}"><span class="n">${j+1}</span><span class="pv">${p?(bw?(p.kg?'+'+fN(p.kg)+' × '+p.reps:p.reps+' reps'):fN(p.kg)+' × '+p.reps):'–'}</span><input class="kg${c}" inputmode="decimal" aria-label="${bw?'Extra gewicht':'Gewicht'} set ${j+1}" value="${esc(s.kg)}" placeholder="${bw?'+kg':'kg'}"><input class="rp${c}" inputmode="numeric" aria-label="Herhalingen set ${j+1}" value="${esc(s.reps)}" placeholder="reps"><button class="ck" data-a="ck" aria-label="Set afvinken">${CHECK}</button></div>`;
+  return `<div class="sr${s.done?' done':''}" data-s="${j}"><span class="n">${j+1}</span><span class="pv">${pr?PRB:''}${p?(bw?(p.kg?'+'+fN(p.kg)+' × '+p.reps:p.reps+' reps'):fN(p.kg)+' × '+p.reps):'–'}</span><input class="kg${c}" inputmode="decimal" aria-label="${bw?'Extra gewicht':'Gewicht'} set ${j+1}" value="${esc(s.kg)}" placeholder="${bw?'+kg':'kg'}"><input class="rp${c}" inputmode="numeric" aria-label="Herhalingen set ${j+1}" value="${esc(s.reps)}" placeholder="reps"><button class="ck" data-a="ck" aria-label="Set afvinken">${CHECK}</button></div>`;
 }
 function markNow(){if(!S.active)return;const i=S.active.ex.findIndex(x=>x.sets.some(y=>!y.done));document.querySelectorAll('.ex[data-e]').forEach(c=>c.classList.toggle('now',+c.dataset.e===i))}
 function updRing(){markNow();const{t,d}=prog(),r=$('#pring');if(!r)return;r.querySelector('.fg').style.strokeDashoffset=100-(t?d/t*100:0);const sp=r.querySelector('span');sp.textContent=d+'/'+t;if(!RM.matches)sp.animate([{transform:'scale(1.4)'},{transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'})}
@@ -1059,7 +1067,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=42;
+const APP_VERSION=43;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1155,19 +1163,24 @@ async function impOcr(f){const st=$('#imst'),set=t=>{if(st)st.textContent=t};set
   catch(e){set('Foto lezen lukte niet. Check je internet (eerste keer) of typ het lijstje.')}}
 function settingsSheet(){
   openSheet(`<h2>Instellingen</h2>
-   <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen en piep na je rust, feestje bij een record</span></span><span class="tg"></span></button>
-   <div class="fld" style="margin:12px 0 16px">Volume geluidjes<div class="seg" style="margin-top:8px;display:flex">${['Zacht','Normaal','Hard'].map((n,i)=>`<button data-a="vol" data-v="${i}" class="${(S.settings.vol??2)===i?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
-   <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Let op: dan kan je muziek pauzeren en kan er tijdens je rust een muziekspeler op je vergrendelscherm en bij de camera verschijnen. Uit = geluid alleen als je belgeluid aan staat.</span></span><span class="tg"></span></button>
-   <button class="sw${S.settings.vib!==false?' on':''}" data-a="vibt"><span class="sp"><b>Trillen</b><br><span class="sm mut">Op iPhone (iOS 18+) een tikje bij elke actie, op Android ook aan het eind van je rust</span></span><span class="tg"></span></button>
+   <div class="sgh" style="margin-top:4px">Training</div>
+   <div class="fld" style="margin:0 0 4px">Standaard rusttijd<div class="seg" style="margin-top:8px;display:flex">${[120,150,180,210,240].map(v=>`<button data-a="rdef" data-v="${v}" class="${restFor()===v?'on':''}" style="flex:1">${fmtRest(v)}</button>`).join('')}</div></div>
+   <p class="sm mut" style="margin:6px 2px 0">Voor nieuwe oefeningen. Per oefening aanpassen kan bij Schema.</p>
+   <div class="sgh">Geluid en trillen</div>
+   <button class="sw${S.settings.sound?' on':''}" data-a="snd"><span class="sp"><b>Geluid</b><br><span class="sm mut">Tikjes bij sets, aftellen na je rust en een feestje bij een record</span></span><span class="tg"></span></button>
+   <div class="fld" style="margin:10px 0 12px">Volume geluidjes<div class="seg" style="margin-top:8px;display:flex">${['Zacht','Normaal','Hard'].map((n,i)=>`<button data-a="vol" data-v="${i}" class="${(S.settings.vol??2)===i?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
+   <button class="sw${S.settings.loud?' on':''}" data-a="loud"><span class="sp"><b>Ook geluid als je iPhone op stil staat</b><br><span class="sm mut">Kan je muziek pauzeren en tijdens je rust een speler bij de camera tonen</span></span><span class="tg"></span></button>
+   <button class="sw${S.settings.vib!==false?' on':''}" data-a="vibt"><span class="sp"><b>Trillen</b><br><span class="sm mut">Een tikje bij elke actie (iPhone met iOS 18 of nieuwer)</span></span><span class="tg"></span></button>
    <button class="btn w" data-a="fxtest" style="margin-top:10px">Test geluid en trillen</button><p class="mut sm" id="fxd" style="margin:8px 2px 0;min-height:1em"></p>
-   <div class="fld" style="margin:16px 0 4px">Standaard rusttijd<div class="seg" style="margin-top:8px;display:flex">${[120,150,180,210,240].map(v=>`<button data-a="rdef" data-v="${v}" class="${restFor()===v?'on':''}" style="flex:1">${fmtRest(v)}</button>`).join('')}</div></div>
-   <p class="sm mut" style="margin:6px 2px 16px">Geldt voor nieuwe oefeningen en voor oefeningen in je schema die nog op de oude standaard staan. Per oefening aanpassen kan nog steeds bij Schema.</p>
-   <div class="fld" style="margin:0 0 16px">Thema<div class="seg" style="margin-top:8px;display:flex">${[['auto','Automatisch'],['dark','Donker'],['light','Licht']].map(([k,n])=>`<button data-a="theme" data-v="${k}" class="${(S.settings.theme||'auto')===k?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
-   ${updBox()}
-   <div class="card" style="margin:16px 0 8px;box-shadow:none"><b>Back-up</b><p class="mut sm" style="margin:6px 0 14px">${cloud?'Je gegevens staan in je Claude-account en zijn ook op je andere toestellen.':'Je gegevens staan alleen op deze telefoon. Bewaar af en toe een back-up in Bestanden (iCloud Drive).'+(S.settings.lastBackup?' Laatste: '+fD(ymd(new Date(S.settings.lastBackup)))+'.':' Je hebt nog geen back-up.')}</p>
+   <div class="sgh">Weergave</div>
+   <div class="fld" style="margin:0">Thema<div class="seg" style="margin-top:8px;display:flex">${[['auto','Automatisch'],['dark','Donker'],['light','Licht']].map(([k,n])=>`<button data-a="theme" data-v="${k}" class="${(S.settings.theme||'auto')===k?'on':''}" style="flex:1">${n}</button>`).join('')}</div></div>
+   <div class="sgh">Gegevens</div>
+   <div class="card" style="margin:0 0 8px;box-shadow:none"><b>Back-up</b><p class="mut sm" style="margin:6px 0 14px">${cloud?'Je gegevens staan in je Claude-account en zijn ook op je andere toestellen.':'Je gegevens staan alleen op deze telefoon. Bewaar af en toe een back-up in Bestanden (iCloud Drive).'+(S.settings.lastBackup?' Laatste: '+fD(ymd(new Date(S.settings.lastBackup)))+'.':' Je hebt nog geen back-up.')}</p>
    <button class="btn pri w" data-a="bkfile">Bewaar back-up</button>
    <div class="two" style="margin-top:8px"><button class="btn w" data-a="imp">Terugzetten</button><button class="btn w" data-a="exp">Exporteren</button></div>
    <button class="lnk" data-a="copy">Of kopieer als tekst</button></div>
+   <div class="sgh">App</div>
+   ${updBox()}
    <button class="lnk danger" data-a="wipe">Alles wissen…</button>`);
 }
 function swapSheet(i){
@@ -1283,10 +1296,11 @@ function finish(){
   save();saveSes(s);stopTimer();render();finishSheet(s,prs,hits);
   energy=1;confetti();hits.length?snd.goal():prs.length?snd.win():snd.done();vib([40,60,40,60,120]);
 }
+function prMark(row,e){const card=row.closest('.ex'),pi=livePR(e);card.querySelectorAll('.sr[data-s]').forEach(r=>{const has=r.querySelector('.prb'),want=+r.dataset.s===pi;if(has&&!want)has.remove();else if(want&&!has)r.querySelector('.pv').insertAdjacentHTML('afterbegin',PRB.replace('prb','prb new'))});return pi}
 function check(row){
   const ei=+row.closest('.ex').dataset.e,si=+row.dataset.s,e=S.active.ex[ei],s=e.sets[si];
   const kI=row.querySelector('.kg'),rI=row.querySelector('.rp');
-  if(s.done){s.done=false;row.classList.remove('done');S.active.cur=[ei,si];placeStp();save();updRing();snd.untick();if(!e.sets.every(x=>x.done))refreshCard(ei);return}
+  if(s.done){s.done=false;row.classList.remove('done');S.active.cur=[ei,si];placeStp();save();updRing();snd.untick();prMark(row,e);if(!e.sets.every(x=>x.done))refreshCard(ei);return}
   const kg=kI.value.trim()===''&&isBW(e.name)?0:num(kI.value),rp=parseInt(rI.value,10);
   if(kg==null||kg<0||!(rp>0)){const bad=kg==null||kg<0?kI:rI;bad.classList.remove('shake');void bad.offsetWidth;bad.classList.add('shake');bad.focus();return}
   audio();
@@ -1295,6 +1309,7 @@ function check(row){
   const nx=e.sets[si+1];if(nx&&!nx.done&&!nx.kg&&!nx.reps){nx.kg=s.kg;nx.reps=s.reps;nx.sug=true;const nr=row.nextElementSibling;if(nr){nr.querySelector('.kg').value=s.kg;nr.querySelector('.rp').value=s.reps;nr.querySelectorAll('input').forEach(i=>i.classList.add('sug'))}}
   {const nj=e.sets.findIndex(x=>!x.done);S.active.cur=nj>=0?[ei,nj]:null;placeStp()}
   save();updRing();
+  if(prMark(row,e)===si){setTimeout(()=>{snd.pop();vib([20,40,20])},160)}
   const full=e.sets.every(x=>x.done),all=S.active.ex.every(x=>x.sets.every(y=>y.done));
   if(full){setTimeout(()=>{if(!S.active)return;refreshCard(ei);const c=document.querySelector(`.ex[data-e="${ei}"]`);if(c&&!RM.matches)c.animate([{transform:'scale(1)'},{transform:'scale(1.025)'},{transform:'scale(1)'}],{duration:500,easing:'cubic-bezier(.34,1.56,.5,1)'});snd.done();
     const nxt=document.querySelector(`.ex[data-e="${S.active.ex.findIndex((x,i)=>i>ei&&x.sets.some(y=>!y.done))}"]`);if(nxt&&!all)setTimeout(()=>nxt.scrollIntoView({behavior:'smooth',block:'start'}),500)},420)}
