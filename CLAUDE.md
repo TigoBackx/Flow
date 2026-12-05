@@ -1,6 +1,6 @@
 # Flow — werkafspraken voor Claude
 
-Flow is een gym-log als web-app (PWA) die vanaf het beginscherm van een iPhone draait (iOS 26, standalone).
+Flow is een gym-log als web-app (PWA) die vanaf het beginscherm van een iPhone draait (iOS 26, standalone). Hij moet ook op Android (Chrome) goed werken.
 Live: https://tigobackx.github.io/Flow/ (GitHub Pages vanaf `main`). Alle gegevens blijven op de telefoon.
 De repo is openbaar: zet hier nooit persoonlijke gegevens.
 
@@ -21,13 +21,14 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 1. Zoek gericht met grep in `index.html` (~1650 regels, alles in één bestand). Lees niet het hele bestand.
 2. Wijzig, en verhoog dan `APP_VERSION` in index.html met +1. Hij wordt getoond via `vstr()`: 45 → 1.4.5 en 100 → 2.0.0.
 3. Verhoog `CACHE` in sw.js met +1 (`flow-vNN`, loopt 1 voor op APP_VERSION).
-4. Test (zie "Testen"). Altijd `tests/smoke.js`; bij nieuwe functies daar een controle bij zetten.
+4. Test (zie "Testen"). Altijd `tests/smoke.js` en `tests/android.js`; bij nieuwe functies daar een controle bij zetten.
 5. Werk CLAUDE.md bij (zie Communicatie). Commit met een Nederlandse beschrijving en push naar `main`. Push werkt met `git push https://github.com/TigoBackx/Flow.git HEAD:main`.
 6. Deploy checken: `gh run list -R TigoBackx/Flow -L 1 --json headSha,status,conclusion` (wacht ~45 s). De live site is vanuit de sandbox niet bereikbaar.
 
 ## Testen
 - Server: `python3 -m http.server 8767` in de repo-map (op de achtergrond; herstarten als je "connection refused" krijgt).
 - `NODE_PATH=/opt/node-tools/node_modules node tests/smoke.js` test de belangrijkste functies. Het moet eindigen met "Alles OK".
+- `NODE_PATH=/opt/node-tools/node_modules node tests/android.js` doet hetzelfde als een Pixel 7 met Chrome (trillen via `navigator.vibrate`, terugknop, komma-getallen). Ook "Alles OK".
 - Eigen Playwright-scripts zet je in de scratchpad. Gebruik daarbij:
   - viewport 390×844 met `hasTouch` en `isMobile`
   - `serviceWorkers:'block'`
@@ -73,7 +74,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Instellingen: `settingsSheet` met de groepen Training, Geluid en trillen, Weergave, App en Gegevens, met "Alles wissen…" onderaan.
 - Overig:
   - `render(anim)` (bouwt de tab opnieuw, met stagger-animatie)
-  - `openSheet(html)`/`closeSheet()`
+  - `openSheet(html)`/`closeSheet()`. Een open venster zet één history-regel (`shPush`); de Android-terugknop (`popstate`) sluit het venster i.p.v. de app. `closeSheet` doet dan `history.back()` met `popIgn`, zodat direct een nieuw venster openen blijft werken.
   - `segWire`/`segPlace` (schuifbare segment-knoppen `.seg`)
   - tab-drag op `#tabs`, en het verbergen van de tabbalk bij omlaag scrollen (`body.tbh`, alleen bij vinger- of muisscroll). Terugkomen: zodra de vinger >4 px omlaag beweegt (touchmove) of na 3 px omhoog scrollen, met een korte veer (0,38 s); wegschuiven rustig (0,5 s).
 - Geluid: `audio()`, `au()` (graaf met galm; impuls gecachet in `irData`), `snd.*` (tick, done, win, goal, pop, swoosh, …)
@@ -96,10 +97,15 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 
 ## Design
 - Donker navy met bewegende golven (`#wave`, 30 fps, DPR ≤ 1.5). Licht thema bestaat ook. Kleuren per trainingsdag via `--c`/`--c2` (`setPal`).
-- Header `.top`: 9 px onder de safe-area, vervaging (`::before`) loopt 14 px door. Gekozen als midden tussen 14/18 (te laag) en 4/10 (te hoog).
+- Header `.top`: 9 px onder de safe-area (op Android minimaal 16 px), vervaging (`::before`) loopt 14 px door. Gekozen als midden tussen 14/18 (te laag) en 4/10 (te hoog).
 - Kaarten `.card`, knoppen `.btn` / `.btn.pri`, kleine labels `.sm.mut`, kopjes in de instellingen `.sgh`.
 - Animaties met `var(--ease)` en `var(--spring)`, en rekening houden met `RM` (prefers-reduced-motion).
 - Alles moet soepel en mooi blijven. Een snelheidswinst mag nooit zichtbaar iets veranderen. Overzichtelijk boven volledig.
+
+## Android
+- Trillen via `navigator.vibrate` (de iPhone-truc met labels wordt dan overgeslagen). `navigator.audioSession` bestaat er niet: altijd met `if`.
+- Geen notch-marge: de header heeft minimaal 16 px ruimte bovenaan (`max(16px, …)`).
+- Bredere schermen (412 px): niets mag breder worden dan het scherm.
 
 ## iPhone-valkuilen (al eens fout gegaan)
 - Nooit iets buiten de schermbreedte laten uitsteken: iOS zoomt dan uit en de app loopt vast. Afknippen met `overflow-x:clip` (`#pvw`, `html`, `body`).
