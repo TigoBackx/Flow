@@ -1,53 +1,121 @@
 # Flow — werkafspraken voor Claude
 
-Flow is een gym-log als web-app (PWA) die vanaf het beginscherm van een iPhone draait.
+Flow is een gym-log als web-app (PWA) die vanaf het beginscherm van een iPhone draait (iOS 26, standalone).
 Live: https://tigobackx.github.io/Flow/ (GitHub Pages vanaf `main`). Alle gegevens blijven op de telefoon.
+De repo is openbaar: zet hier nooit persoonlijke gegevens.
 
 ## Communicatie
-- Antwoord in het Nederlands, kort en direct, als sparringpartner (geen ja-knikker).
-- Grotere zichtbare wijzigingen: eerst een voorbeeld (screenshot) laten zien, pas bouwen na akkoord. Kleine fixes: direct doen.
+- Antwoord in het Nederlands, kort en direct, als sparringpartner (geen ja-knikker). Gewone taal, je/jij.
+- Grotere zichtbare wijzigingen: eerst een voorbeeld (screenshot) laten zien, pas bouwen na akkoord. Kleine fixes en bugs: direct doen.
 - Na elke wijziging: testen, versie ophogen, committen, pushen, deploy checken en kort melden wat er live staat.
+- Eerlijk zijn over wat niet te testen is. iPhone-gedrag kan Chromium niet altijd nabootsen: zeg dat en vraag de gebruiker om op de telefoon te testen.
+- Belangrijke nieuwe beslissingen hier bijwerken (onder "Al besloten").
 
-## Opbouw
-- `index.html` is de hele app (HTML, CSS en JS in één bestand, ~1600 regels). Zoek gericht met grep, lees niet het hele bestand.
-- `sw.js` is de service worker: pagina's network-first, `CACHE = 'flow-vNN'`.
-- `ocr/` bevat Tesseract voor "Schema maken uit foto". Wordt alleen geladen als die functie gebruikt wordt.
-- Opslag: `localStorage['flow.v1']` met o.a. `plan`, `sessions`, `active`, `prs`, `goals`, `bw`, `meas`, `skips`, `settings`.
-  - `migrate()` zet oude data om; `tidy()` ruimt bij het openen alleen echt nutteloze data op.
-  - Trainingen, records, doelen en metingen worden nooit automatisch verwijderd.
-- Tabs: Training, Schema, Progressie (Records / Oefeningen / Overzicht) en Gewicht. `render()` bouwt de actieve tab opnieuw op.
-
-## Bij elke release
-1. `APP_VERSION` in index.html +1. Hij wordt getoond via `vstr()`: 45 → 1.4.5 en 100 → 2.0.0.
-2. `CACHE` in sw.js +1 (`flow-vNN`).
-3. Commit met een Nederlandse beschrijving en push naar `main`.
-4. Deploy checken: `gh run list -R TigoBackx/Flow -L 1 --json headSha,status,conclusion`. De live site zelf is vanuit de sandbox niet bereikbaar.
+## Werkwijze per wijziging
+1. Zoek gericht met grep in `index.html` (~1650 regels, alles in één bestand). Lees niet het hele bestand.
+2. Wijzig, en verhoog dan `APP_VERSION` in index.html met +1. Hij wordt getoond via `vstr()`: 45 → 1.4.5 en 100 → 2.0.0.
+3. Verhoog `CACHE` in sw.js met +1 (`flow-vNN`, loopt 1 voor op APP_VERSION).
+4. Test (zie "Testen"). Altijd `tests/smoke.js`; bij nieuwe functies daar een controle bij zetten.
+5. Commit met een Nederlandse beschrijving en push naar `main`. Push werkt met `git push https://github.com/TigoBackx/Flow.git HEAD:main`.
+6. Deploy checken: `gh run list -R TigoBackx/Flow -L 1 --json headSha,status,conclusion` (wacht ~45 s). De live site is vanuit de sandbox niet bereikbaar.
 
 ## Testen
-- Lokaal draaien: `python3 -m http.server 8767` in de repo-map. Daarna Playwright (Chromium) met viewport 390×844, `hasTouch` en `isMobile`.
-- Zonder service worker testen: `serviceWorkers:'block'`. iPhone nadoen: `delete Navigator.prototype.vibrate`.
-- Vaak handig: testdata in `localStorage` zetten en een vertraagde CPU via CDP (`Emulation.setCPUThrottlingRate` 4).
+- Server: `python3 -m http.server 8767` in de repo-map (op de achtergrond; herstarten als je "connection refused" krijgt).
+- `NODE_PATH=/opt/node-tools/node_modules node tests/smoke.js` test de belangrijkste functies. Het moet eindigen met "Alles OK".
+- Eigen Playwright-scripts zet je in de scratchpad. Gebruik daarbij:
+  - viewport 390×844 met `hasTouch` en `isMobile`
+  - `serviceWorkers:'block'`
+  - `delete Navigator.prototype.vibrate` (doet een iPhone na)
+  - echte touch via CDP `Input.dispatchTouchEvent`
+  - testdata in `localStorage['flow.v1']`
+  - vertraagde CPU via `Emulation.setCPUThrottlingRate` 4
+- App-variabelen zijn niet globaal (ze zitten in een `{ }`-blok). Test via de DOM en localStorage, of injecteer via `page.route` vóór de laatste `}`.
+- Screenshots voor de gebruiker: deviceScaleFactor 2.
+
+## Opbouw van index.html (volgorde in het bestand)
+- CSS bovenaan, daarna HTML (header `.top`, `main#v`, `#tm` rusttimer, `#tabs`, `#sh/#pan` sheet, canvas `#wave`), daarna één `<script>` met een `{ … }`-blok.
+- Helpers:
+  - `esc`, `ymd`/`pYmd` (datum ↔ 'YYYY-MM-DD'), `fD` ('5 dec'), `agoH` ('9 dagen'), `fN`/`kgStr` (komma)
+  - `num` (parse "62,5")
+  - `e1(kg,reps,naam)` = geschatte 1RM (Epley). Bij lichaamsgewicht-oefeningen telt het lichaamsgewicht mee.
+- Data:
+  - `DEF()`, `LS='flow.v1'`, `S` (de staat), `migrate()` en `tidy()`
+  - `save()` (zet `updated` en schrijft naar localStorage)
+- Oefening-info: `isBW` (lichaamsgewicht via `BWX`), `DBL` (dumbbells), `BAR`, `COMPOUND`, `mgOf`/`mgGuess` (spiergroep).
+- Gewicht-suggestie:
+  - `plannedRows(planOefening)`: alle sets tot de bovenkant van het rep-bereik gehaald → `nextKg` en `incFor` (zwaarder) en reps terug naar onderkant.
+  - `nextKg`: dumbbells +1 tot 10 kg, daarna even getallen +2. Anders + de laatst gebruikte stap, standaard 2,5 (barbell 2 × 1,25).
+- Training:
+  - `vStart` (startscherm met hero `#hero` en `heroWave`), `startWorkout`, `vActive`
+  - `exCard(e,i)` met `setRow` per set, `check(row)` (afvinken), `finish()` en `finishSheet` (records aan het eind)
+  - `livePR(e)`/`prMark` (PR-label tijdens training), `stuckTip` (3 trainingen geen vooruitgang → tip), `exHist` (geschiedenis-sheet)
+  - `setMenu` + long-press-IIFE (set verwijderen)
+  - Rusttimer: `startTimer`/`tick`/`stopTimer`, staat ook in `S.active.tm` zodat hij na herladen doorloopt.
+- Schema: `vPlan`, `planOrder()` (eerstvolgende training eerst; vandaag al gedaan → achteraan), `pdList` (in/uitklappen, `plOpen`), `planEdit`.
+  - Importeren via tekst of foto: `parsePlan`, `impSheet`, `loadTess`.
+- Progressie:
+  - `vProg` → `#pvw` met drie `.pvp`-panelen (rec/ex/ov); het actieve paneel heeft `id="pvb"`
+  - `pvBody(v)`, `drawProg(root)`, `chart(el,pts)` (SVG met ResizeObserver in `charts`, opruimen via `chDrop(root)`)
+  - Swipe-carrousel: `pvSet`, `pvGo`, `pvFill`, `pvPrep`/`pvIdle` (buurpanelen vooraf vullen)
+  - Na een `psel`/`pall`-wijziging: `safeSwap(c,fn)`
+  - Records: `prCard`/`prSheet`/`prAdd`. Doelen: `goalsCard`/`goalInfo`. Overzicht: `calCard` (kalender, ~480 ms vasthouden en dan vegen voor een andere maand), `bodyFig`, `mgGap`, `totLine`.
+- Gewicht/maten: `vBody` (#bdy), `ovCard` (figuur), `BM`/`PAIR` (links en rechts apart voor arm, bovenbeen en kuit), `drawBody`.
+  - `measDue` (herinnering na 90 dagen), `measRem`.
+- Herinneringen: `wkRecap` (zondag vanaf 17:00, weekoverzicht), `bkRem` (back-up na 90 dagen), `missed` (gemiste dag deze week, max 2).
+- Instellingen: `settingsSheet` met de groepen Training, Geluid en trillen, Weergave, App en Gegevens, met "Alles wissen…" onderaan.
+- Overig:
+  - `render(anim)` (bouwt de tab opnieuw, met stagger-animatie)
+  - `openSheet(html)`/`closeSheet()`
+  - `segWire`/`segPlace` (schuifbare segment-knoppen `.seg`)
+  - tab-drag op `#tabs`, en het verbergen van de tabbalk bij omlaag scrollen (`body.tbh`, alleen bij vinger- of muisscroll)
+- Geluid: `audio()`, `au()` (graaf met galm; impuls gecachet in `irData`), `snd.*` (tick, done, win, goal, pop, swoosh, …)
+  - Volume per geluid via `NORM` (alle geluiden genormaliseerd naar ~-9 dB), `VOL=[1,2.2,4]`
+  - `audioOff` pauzeert de context (niet sluiten)
+  - `setSession`: `navigator.audioSession` 'playback' als "ook op stil" aan staat, anders 'ambient'
+- Trillen: iPhone kent geen `navigator.vibrate`. `haptic()` klikt op een `<label>` van een verborgen switch; `hzWire` legt label-laagjes over knoppen voor echte tikken (iOS 26.5+).
+
+## Gegevens (`localStorage['flow.v1']`)
+- `plan`: [{id, name, wd (0=zo…6=za of -1), tag, col, ex:[{id, name, sets, reps:'6-8', rest (sec), mg}]}]
+- `sessions`: [{id, date:'YYYY-MM-DD', ts, dayId, name, min, ex:[{name, mg, sets:[{kg, reps}]}], prs:[namen]}]. Gesorteerd op ts.
+- `active`: de lopende training ({dayId, start, ex:[{name, sets:[{kg:'', reps:'', done, sug, up, inc}]}], cur:[ei,si], tm}). Waarden zijn tekst tot `finish()`.
+- `prs`: [{id, name, kg, reps, date, ts, src}]. `goals`: [{id, type, name, kg, reps, start, hit}]. `bw`: [{date, kg}] (1 per dag).
+- `meas`: [{date, borst, taille, heup, arm_l, arm_r, bb_l, bb_r, kuit_l, kuit_r}]. `skips`: ['weekstart:dayId'].
+- `settings`:
+  - instellingen: sound, vol (0-2), loud, vib, rest (sec), theme, plcol
+  - bijgehouden datums: lastBackup, bkSnooze, measSnooze, wkSeen
+  - migratievlaggen (rest2, loud2, mg2, …): niet weghalen
+- Wijzig je de structuur, pas dan `migrate()` aan zodat bestaande gegevens blijven werken. Trainingen, records, doelen en metingen worden nooit automatisch verwijderd. Een training kost ~1 KB.
 
 ## Design
-- Donker navy met bewegende golven op de achtergrond (`#wave`), kaarten (`.card`) en kleurverloop via `--c`/`--c2`.
-- Alles moet soepel en mooi blijven. Een snelheidswinst mag nooit zichtbaar iets veranderen.
-- Geluid via Web Audio (`snd.*`, galm gecachet, context wordt gepauzeerd i.p.v. gesloten). Trillen op iPhone via de label/switch-truc (`hzWire`).
+- Donker navy met bewegende golven (`#wave`, 30 fps, DPR ≤ 1.5). Licht thema bestaat ook. Kleuren per trainingsdag via `--c`/`--c2` (`setPal`).
+- Kaarten `.card`, knoppen `.btn` / `.btn.pri`, kleine labels `.sm.mut`, kopjes in de instellingen `.sgh`.
+- Animaties met `var(--ease)` en `var(--spring)`, en rekening houden met `RM` (prefers-reduced-motion).
+- Alles moet soepel en mooi blijven. Een snelheidswinst mag nooit zichtbaar iets veranderen. Overzichtelijk boven volledig.
 
 ## iPhone-valkuilen (al eens fout gegaan)
-- Nooit iets buiten de schermbreedte laten uitsteken: iOS zoomt dan uit en de app loopt vast. Afknippen met `overflow-x:clip`.
+- Nooit iets buiten de schermbreedte laten uitsteken: iOS zoomt dan uit en de app loopt vast. Afknippen met `overflow-x:clip` (`#pvw`, `html`, `body`).
 - Geen `will-change` op elementen die buiten beeld beginnen. Ze worden dan te laat getekend en blijven leeg tijdens het swipen.
-- Eerst de scrollpositie goed zetten, pas daarna de pagina laten krimpen (`safeSwap`, `scrollTo` vóór `render`). Anders verschuiven de vaste balken in iOS 26.
-- `requestIdleCallback` bestaat niet in Safari: altijd met een terugval gebruiken.
-- Geluid terwijl de iPhone op stil staat geeft een icoontje bij de camera (Dynamic Island). Dat is niet helemaal te voorkomen.
+- Een pagina nooit laten krimpen terwijl er gescrold is. Eerst de scrollpositie goed zetten, dan krimpen (`safeSwap`, `scrollTo` vóór `render`). Anders verschuiven de vaste balken (iOS 26-bug). Daarom ook `html{min-height:calc(100% + env(safe-area-inset-top))}`.
+- `requestIdleCallback` bestaat niet in Safari: altijd met een terugval.
+- Breedte-animaties (`growW`) i.p.v. `scaleX` voor de doelbalk, want scaleX flikkerde op iOS.
+- Geluid terwijl de iPhone op stil staat geeft kort een icoontje bij de camera (Dynamic Island). Dat is niet te voorkomen. De gebruiker wil de geluiden houden.
+- Long-press: `-webkit-touch-callout:none` en bij een geslaagde long-press de `touchend` tegenhouden (anders opent het toetsenbord).
 
 ## Al besloten
-- Niet doen: halterschijf-calculator, geschatte trainingsduur, "+kg" tijdens de training.
-- Wel gedaan:
+- Niet doen:
+  - halterschijf-calculator
+  - geschatte trainingsduur
+  - "+kg" tijdens de training (op het startscherm mag het)
+  - geen geluiden weghalen
+- Wel gebouwd:
   - live PR-label bij een set
-  - set verwijderen door hem ingedrukt te houden
-  - geschiedenis per oefening (vorige keer + beste set per maand, door op de naam te tikken)
-  - groene klaar-kaart
+  - set verwijderen door hem ~0,5 s ingedrukt te houden
+  - geschiedenis per oefening (tik op de naam: vorige keer + beste set per maand, laatste 5 maanden)
+  - groene klaar-kaart met gloed
   - tabbalk die wegschuift bij omlaag scrollen
   - schema op volgorde van de eerstvolgende training, met een instelling voor in- of uitgeklapt
-  - back-up-herinnering eens in de 3 maanden
-- Gewichtsstappen: halters per 1 kg tot 10 kg, daarna per 2 kg. Barbell per 2,5 kg.
+  - Progressie met echte swipe-carrousel
+  - "vorige keer" op de startkaart als "9 dagen"
+  - rusttijd-opties 2:00–4:00 per 30 s
+  - back-up-herinnering elke 3 maanden, maten-herinnering elke 3 maanden
+- Versienotatie blijft 1.x.y (eerste 100 versies = 1.x.y).
