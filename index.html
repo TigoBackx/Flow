@@ -545,10 +545,15 @@ function plannedRows(pe){
 /* ================= geluid + haptics ================= */
 let actx=null;
 function setSession(){try{if(navigator.audioSession){const t=S.settings.loud?'playback':'ambient';if(navigator.audioSession.type!==t)navigator.audioSession.type=t}}catch(e){}}
-function audio(){try{setSession();actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();clearTimeout(audio.t);audio.t=setTimeout(audioOff,2600);return actx}catch(e){return null}}
+let tailEnd=0;const tail=t=>{if(t>tailEnd)tailEnd=t};
+function audio(){try{setSession();actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();clearTimeout(audio.t);audio.t=setTimeout(audioOff,350);return actx}catch(e){return null}}
 /* geluid uit als het stil is: geen muziekspeler op je vergrendelscherm / Dynamic Island. Tijdens de rusttimer blijft hij aan (anders geen piep). */
-function audioOff(force){if(!actx)return;if(!force&&$('#tm')&&$('#tm').classList.contains('on')){audio.t=setTimeout(audioOff,2600);return}
-  try{actx.close()}catch(e){}actx=null;AU=null;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
+/* zo kort mogelijk 'aan': direct na de laatste galm dicht, zodat het icoontje bij de camera snel weg is. Geluiden zelf worden niet ingekort. */
+function audioOff(force){if(!actx)return;clearTimeout(audio.t);
+  if(!force&&actx.state==='running'&&actx.currentTime<tailEnd){audio.t=setTimeout(audioOff,Math.min(4000,(tailEnd-actx.currentTime)*1000+60));return}
+  if(!force&&$('#tm')&&$('#tm').classList.contains('on')){ /* tijdens rust: pauzeren i.p.v. sluiten, vlak voor het einde weer aan voor aftellen en piep */
+    if(tEnd-Date.now()>7000){try{actx.suspend()}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}else audio.t=setTimeout(audioOff,1000);return}
+  try{actx.close()}catch(e){}actx=null;AU=null;tailEnd=0;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audioOff(!S.settings.loud)});
 
 /* ================= geluid: kleine synth met reverb ================= */
@@ -568,19 +573,19 @@ function bell(f,t=0,vol=.12,dec=.5,ratio=3.5,idx=1.2,rev=1){vol*=G;const A=au();
   const c=a.createOscillator(),m=a.createOscillator(),mg=a.createGain(),g=a.createGain();c.frequency.value=f;m.frequency.value=f*ratio;
   mg.gain.setValueAtTime(f*idx,t0);mg.gain.exponentialRampToValueAtTime(f*.01,t0+dec*.5);m.connect(mg);mg.connect(c.frequency);
   g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.004);g.gain.exponentialRampToValueAtTime(.0001,t0+dec);c.connect(g);out(g,rev);
-  c.start(t0);m.start(t0);c.stop(t0+dec+.05);m.stop(t0+dec+.05)}
+  c.start(t0);m.start(t0);c.stop(t0+dec+.05);m.stop(t0+dec+.05);tail(t0+dec+(rev?.7:.1))}
 /* kort 'tok'-klikje met toonval */
 function tok(f,vol=.07,dec=.06,t=0,rev=0){vol*=G;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+t+.003,o=a.createOscillator(),g=a.createGain();
   o.frequency.setValueAtTime(f,t0);o.frequency.exponentialRampToValueAtTime(f*.6,t0+dec);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.003);g.gain.exponentialRampToValueAtTime(.0001,t0+dec);
-  o.connect(g);out(g,rev);o.start(t0);o.stop(t0+dec+.03)}
+  o.connect(g);out(g,rev);o.start(t0);o.stop(t0+dec+.03);tail(t0+dec+(rev?.7:.1))}
 /* gefilterde ruis (swoosh) */
 function air(f0,f1,d=.22,vol=.08,t=0){vol*=G;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+t+.003,s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();
   s.buffer=A.nb;bp.type='bandpass';bp.Q.value=1.4;bp.frequency.setValueAtTime(f0,t0);bp.frequency.exponentialRampToValueAtTime(f1,t0+d);
-  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+d*.35);g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(bp);bp.connect(g);out(g,1);s.start(t0);s.stop(t0+d+.02)}
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+d*.35);g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(bp);bp.connect(g);out(g,1);s.start(t0);s.stop(t0+d+.02);tail(t0+d+.7)}
 /* zachte pad-akkoord */
 function padChord(fs,t=0,d=1.4,vol=.05){vol*=G;const A=au();if(!A)return;const a=A.a,t0=a.currentTime+t;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;const g=a.createGain();
   g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.25);g.gain.exponentialRampToValueAtTime(.0001,t0+d);lp.connect(g);out(g,1);
-  for(const f of fs)for(const dt of[-4,4]){const o=a.createOscillator();o.type='triangle';o.frequency.value=f;o.detune.value=dt;o.connect(lp);o.start(t0);o.stop(t0+d+.05)}}
+  for(const f of fs)for(const dt of[-4,4]){const o=a.createOscillator();o.type='triangle';o.frequency.value=f;o.detune.value=dt;o.connect(lp);o.start(t0);o.stop(t0+d+.05)}tail(t0+d+.7)}
 const tone=(f,d,t=0,vol=.12)=>bell(f,t,vol*.8,Math.max(.2,d*2));
 const on=()=>S.settings.sound!==false;
 /* noten: pentatonisch rond C, klinkt altijd 'goed' samen */
@@ -595,12 +600,12 @@ const snd={
   tap(){if(!on())return;air(2500,900,.24,.035);bell(N.E6,0,.04,.28,2,.5,0)},
   soft(){if(!on())return;tok(1100,.06,.18);bell(N.C6,0,.05,.32,2,.6,0)},
   chip(){if(!on())return;tok(1500,.05,.16);bell(N.G6,0,.05,.32,2,.4,0)},
-  pop(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+.003,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(380,t0);o.frequency.exponentialRampToValueAtTime(1150,t0+.07);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.09*G,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.11);o.connect(g);out(g,1);o.start(t0);o.stop(t0+.13);bell(N.G6,.05,.04,.35,3.5,.5)},
+  pop(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+.003,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(380,t0);o.frequency.exponentialRampToValueAtTime(1150,t0+.07);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.09*G,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.11);o.connect(g);out(g,1);o.start(t0);o.stop(t0+.13);tail(t0+.8);bell(N.G6,.05,.04,.35,3.5,.5)},
   low(){if(!on())return;bell(N.G5,0,.12,.4,1.5,2.6);bell(N.D5,.08,.1,.5,1.5,2.4)},
   close(){if(!on())return;air(2200,500,.26,.04);tok(900,.05,.18,.02);bell(N.D6,.02,.04,.3,2,.5,0)},
-  swoosh(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.type='sine';o.frequency.setValueAtTime(420,t0);o.frequency.exponentialRampToValueAtTime(1260,t0+.18);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.07*G,t0+.03);g.gain.setValueAtTime(.07*G,t0+.11);g.gain.exponentialRampToValueAtTime(.0001,t0+.22);o.connect(g);const o2=a.createOscillator(),g2=a.createGain();o2.frequency.setValueAtTime(840,t0);o2.frequency.exponentialRampToValueAtTime(2520,t0+.18);g2.gain.value=.5;o2.connect(g2);g2.connect(g);out(g,0);o.start(t0);o.stop(t0+.24);o2.start(t0);o2.stop(t0+.24)},
+  swoosh(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,o=a.createOscillator(),g=a.createGain(),t0=a.currentTime;o.type='sine';o.frequency.setValueAtTime(420,t0);o.frequency.exponentialRampToValueAtTime(1260,t0+.18);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.07*G,t0+.03);g.gain.setValueAtTime(.07*G,t0+.11);g.gain.exponentialRampToValueAtTime(.0001,t0+.22);o.connect(g);const o2=a.createOscillator(),g2=a.createGain();o2.frequency.setValueAtTime(840,t0);o2.frequency.exponentialRampToValueAtTime(2520,t0+.18);g2.gain.value=.5;o2.connect(g2);g2.connect(g);out(g,0);o.start(t0);o.stop(t0+.24);o2.start(t0);o2.stop(t0+.24);tail(t0+.35)},
   start(){if(!on())return;const A=au();if(!A)return;lastSnd=performance.now();const a=A.a,t0=a.currentTime+.005;
-    const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.35);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.12*G,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+.45);o.connect(g);out(g,0);o.start(t0);o.stop(t0+.5);
+    const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.35);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.12*G,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+.45);o.connect(g);out(g,0);o.start(t0);o.stop(t0+.5);tail(t0+.6);
     air(250,1800,.45,.05,0);padChord([65.41,98,130.81],.02,1.3,.06);bell(523.25,0,.12,.7,2,1.3);bell(784,.06,.08,.8,2,1);bell(1046.5,.12,.06,.8,2,.8)},
   count(){if(!on())return;bell(N.A6,0,.12,.25,1,1.5,0)}
 };
@@ -1048,7 +1053,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=36;
+const APP_VERSION=37;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1241,7 +1246,7 @@ function prShare(name,kg,reps,date){
 /* ================= rust-timer ================= */
 let tEnd=0,tTot=0,tInt=0,tWarn=0;
 function startTimer(s,name){tTot=s;tEnd=Date.now()+s*1000;tWarn=0;if(S.active){S.active.tm={end:tEnd,tot:s,name};save()}$('#tml').textContent='Rust · '+name;$('#tm').classList.remove('end');$('#tm').classList.add('on');clearInterval(tInt);tInt=setInterval(tick,200);tick()}
-function tick(){
+function tick(){if(actx&&actx.state==='suspended'&&tEnd-Date.now()<6500&&S.settings.sound!==false)audio();
   const left=Math.max(0,(tEnd-Date.now())/1000),c=Math.ceil(left);
   $('#tmt').textContent=Math.floor(c/60)+':'+pad(c%60);
   $('#tmr').style.strokeDashoffset=100-(tTot?left/tTot*100:0);
