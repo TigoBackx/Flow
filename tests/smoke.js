@@ -64,6 +64,14 @@ const wb=await (await p.$('.bwl li[data-d]')).boundingBox();await tp('touchStart
 const dm=await p.$('#pan [data-a=delbw]');ok('ingedrukt houden opent meting-menu',!!dm);if(dm){await dm.click();await p.waitForTimeout(600)}
 ok('meting verwijderd',await p.evaluate(()=>JSON.parse(localStorage.getItem('flow.v1')).bw.length===7));
 await p.click('.tabs [data-tab=train]');await p.waitForTimeout(500);
+// tabbalk: weg bij omlaag vegen, meteen terug bij een paar px omhoog
+await p.click('.tabs [data-tab=plan]');await p.waitForTimeout(600);
+await tp('touchStart',200,700);for(let i=1;i<=12;i++){await tp('touchMove',200,700-i*30);await p.waitForTimeout(16)}await tp('touchEnd');await p.waitForTimeout(700);
+const hidOk=await p.evaluate(()=>document.body.classList.contains('tbh'));
+await tp('touchStart',200,400);for(const d of [4,8,12,16,20]){await tp('touchMove',200,400+d);await p.waitForTimeout(16)}
+const back=await p.evaluate(()=>!document.body.classList.contains('tbh'));await tp('touchEnd');await p.waitForTimeout(400);
+ok('tabbalk verdwijnt bij omlaag vegen en komt na een klein stukje omhoog meteen terug',hidOk&&back,'weg='+hidOk+' terug='+back);
+await p.evaluate(()=>scrollTo(0,0));await p.click('.tabs [data-tab=train]');await p.waitForTimeout(500);
 // instellingen
 await p.evaluate(()=>scrollTo(0,0));await p.click('[data-a=settings]');await p.waitForTimeout(700);
 ok('instellingen: back-up direct boven Alles wissen',await p.evaluate(()=>{const t=document.querySelector('#pan').textContent;return t.indexOf('App-versie')<t.indexOf('Back-up')&&t.indexOf('Back-up')<t.indexOf('Alles wissen')}));

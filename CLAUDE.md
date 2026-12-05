@@ -75,7 +75,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - `render(anim)` (bouwt de tab opnieuw, met stagger-animatie)
   - `openSheet(html)`/`closeSheet()`
   - `segWire`/`segPlace` (schuifbare segment-knoppen `.seg`)
-  - tab-drag op `#tabs`, en het verbergen van de tabbalk bij omlaag scrollen (`body.tbh`, alleen bij vinger- of muisscroll)
+  - tab-drag op `#tabs`, en het verbergen van de tabbalk bij omlaag scrollen (`body.tbh`, alleen bij vinger- of muisscroll). Terugkomen: zodra de vinger >4 px omlaag beweegt (touchmove) of na 3 px omhoog scrollen, met een korte veer (0,38 s); wegschuiven rustig (0,5 s).
 - Geluid: `audio()`, `au()` (graaf met galm; impuls gecachet in `irData`), `snd.*` (tick, done, win, goal, pop, swoosh, …)
   - Volume per geluid via `NORM` (alle geluiden genormaliseerd naar ~-9 dB), `VOL=[1,2.2,4]`
   - `audioOff` pauzeert de context (niet sluiten)
@@ -127,7 +127,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - gewichtslijst: laatste 5, 'Alle … tonen', weekdag + verschil per meting
   - geschiedenis per oefening (tik op de naam: vorige keer + beste set per maand, laatste 5 maanden)
   - groene klaar-kaart met gloed
-  - tabbalk die wegschuift bij omlaag scrollen
+  - tabbalk die wegschuift bij omlaag scrollen en bij een klein beetje omhoog meteen terugpopt (de gebruiker wil dat dit direct reageert)
   - schema op volgorde van de eerstvolgende training, met een instelling voor in- of uitgeklapt
   - Progressie met echte swipe-carrousel
   - "vorige keer" op de startkaart als "9 dagen"
