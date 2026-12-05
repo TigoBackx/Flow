@@ -109,6 +109,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .exh{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;padding-left:4px}
 .exh h3{font-size:19px;font-weight:600;display:flex;align-items:center;gap:8px}
 .exh p{margin:5px 0 0;font-size:13px;color:var(--mut)}
+.exh h3.tap{cursor:pointer}.exh .hch{width:16px;height:16px;stroke:var(--mut);margin-left:-4px;flex:none}
+.hchip{padding:5px 9px;border-radius:9px;background:var(--card2);font-size:13px;font-variant-numeric:tabular-nums}
+.hm{display:grid;grid-template-columns:92px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0}.hm+.hm{border-top:1px solid var(--line)}
+.hm .hb{height:6px;border-radius:9px;background:var(--card2);margin-top:6px;overflow:hidden}.hm .hb i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--c),var(--c2));transform-origin:left;animation:grow .8s var(--ease) backwards;animation-delay:calc(var(--i)*60ms + .15s)}
 .ib{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--mut);flex:none}
 .ib:hover{background:var(--card2)}
 .badge{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;animation:pop .6s var(--spring)}
@@ -921,7 +925,7 @@ function exCard(e,i){
   const last=lastOf(e.name),prev=last?last.sets:[];
   const full=e.sets.length&&e.sets.every(s=>s.done);
   const upr=e.sets.find(s=>s.up&&!s.done),up=!!upr;
-  return `<section class="card ex${full?' full':''}${S.active&&S.active.ex.findIndex(x=>x.sets.some(y=>!y.done))===i?' now':''}" data-e="${i}"><div class="exh"><div class="sp"><h3>${esc(e.name)}${full?`<span class="badge">${CHECK}</span>`:''}</h3><p>${esc(e.target||'')} · rust ${fmtRest(e.rest||180)}</p></div><button class="ib" data-a="swap" data-e="${i}" aria-label="Oefening aanpassen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button></div>
+  return `<section class="card ex${full?' full':''}${S.active&&S.active.ex.findIndex(x=>x.sets.some(y=>!y.done))===i?' now':''}" data-e="${i}"><div class="exh"><div class="sp"><h3 class="tap" data-a="exhist" data-e="${i}" role="button">${esc(e.name)}${full?`<span class="badge">${CHECK}</span>`:''}<svg class="i hch" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></h3><p>${esc(e.target||'')} · rust ${fmtRest(e.rest||180)}</p></div><button class="ib" data-a="swap" data-e="${i}" aria-label="Oefening aanpassen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button></div>
   ${full?'':stuckTip(e)}<div class="sr hd"><span style="text-align:center">Set</span><span>Vorige</span><span style="text-align:center">kg</span><span style="text-align:center">Reps</span><span></span></div>
   ${(()=>{const pi=livePR(e);return e.sets.map((s,j)=>setRow(s,j,prev[j],e.name,j===pi)).join('')})()}
   <button class="addset" data-a="addset" data-e="${i}">+ Set toevoegen</button></section>`;
@@ -1108,7 +1112,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=45;
+const APP_VERSION=46;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1202,6 +1206,19 @@ async function impOcr(f){const st=$('#imst'),set=t=>{if(st)st.textContent=t};set
     if(!t){set('Geen tekst gevonden. Probeer een scherpere foto of typ het lijstje.');return}
     const ta=$('#imt');if(!ta)return;ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+t;impPrev();set('Klaar. Check de lijst hieronder en pas de tekst aan waar nodig.');snd.done()}
   catch(e){set('Foto lezen lukte niet. Check je internet (eerste keer) of typ het lijstje.')}}
+/* geschiedenis van een oefening: vorige keer + beste set per maand (rekent uit wat er al is, slaat niks extra op) */
+const MNL=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+function exHist(name){const bw=isBW(name),f=x=>bw?(x.kg?'+'+fN(x.kg)+' kg × '+x.reps:x.reps+' reps'):fN(x.kg)+' kg × '+x.reps,fs=x=>bw?(x.kg?'+'+fN(x.kg)+' × '+x.reps:x.reps+' reps'):fN(x.kg)+' × '+x.reps;
+  const by={};for(const s of S.sessions){const e=s.ex.find(x=>x.name===name);if(!e||!e.sets.length)continue;const m=s.date.slice(0,7);by[m]=by[m]||{v:-1,n:0};by[m].n++;for(const x of e.sets){const v=e1(x.kg,x.reps,name);if(v>by[m].v)Object.assign(by[m],{v,kg:x.kg,reps:x.reps})}}
+  const ms=Object.keys(by).sort(),show=ms.slice(-5).reverse(),last=lastOf(name),bb=best(name);
+  if(!last){openSheet(`<h2>${esc(name)}</h2><p class="mut">Nog geen eerdere keren. Na deze training zie je hier je geschiedenis.</p>`);return}
+  const vs=show.map(m=>by[m].v),vmax=Math.max(...vs),vmin=Math.min(...vs);
+  const rows=show.map((m,i)=>{const r=by[m],pm=ms[ms.indexOf(m)-1],ch=pm?Math.round((r.v/by[pm].v-1)*100):null,w=show.length<2?100:30+70*(r.v-vmin)/((vmax-vmin)||1);
+    const col=ch>0?'#34d399':ch<0?'#ff6b6b':'var(--mut)';
+    return `<div class="hm"><div><b style="text-transform:capitalize">${MNL[+m.slice(5)-1]}</b><div class="sm mut">${r.n}× gedaan</div></div><div><div style="font:600 16px Sora,sans-serif;white-space:nowrap">${f(r)}</div><div class="hb"><i style="width:${w.toFixed(0)}%;--i:${i}"></i></div></div><span style="font:700 13px Inter,sans-serif;color:${col};min-width:42px;text-align:right">${ch==null?'':(ch>0?'+':'')+ch+'%'}</span></div>`}).join('');
+  openSheet(`<h2 style="margin-bottom:2px">${esc(name)}</h2><p class="sm mut" style="margin:0 0 14px">Beste ooit ${f(bb)} · ${fD(bb.date)}</p>
+   <div class="card" style="box-shadow:none;margin:0 0 10px;padding:14px"><div class="row" style="align-items:baseline"><b class="sp">Vorige keer</b><span class="sm mut">${fD(last.s.date)}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${last.sets.map(x=>`<span class="hchip">${fs(x)}</span>`).join('')}</div></div>
+   <div class="card" style="box-shadow:none;margin:0;padding:6px 14px 4px"><div class="sm mut" style="padding:8px 0 2px">Beste set per maand</div>${rows}</div>`)}
 function settingsSheet(){
   openSheet(`<h2>Instellingen</h2>
    <div class="sgh" style="margin-top:4px">Training</div>
@@ -1361,11 +1378,12 @@ function check(row){
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a],[data-tab]');if(!b)return;
   if(b.dataset.tab){if(tab!==b.dataset.tab){prevTab=tab;tab=b.dataset.tab;S.plan.forEach(d=>delete d._ed);render();scrollTo({top:0});snd.swoosh();vib(10)}return}
-  if(['start','finish','addset','swap','addex','goalnew','goaled','ses','share','settings','edit','done'].includes(b.dataset.a))vib(10);
+  if(['start','finish','addset','swap','addex','goalnew','goaled','ses','share','settings','edit','done','exhist'].includes(b.dataset.a))vib(10);
   const a=b.dataset.a,A=S.active;
   if(a==='start')startWorkout(b.dataset.d,b);
   else if(a==='goplan'){prevTab=tab;tab='plan';render()}
   else if(a==='settings')settingsSheet();
+  else if(a==='exhist'){const e=A&&A.ex[+b.dataset.e];if(e)exHist(e.name)}
   else if(a==='snd'){S.settings.sound=!S.settings.sound;b.classList.toggle('on',S.settings.sound);save();if(S.settings.sound)snd.tick()}
   else if(a==='ck')check(b.closest('.sr'));
   else if(a==='addset'){const i=+b.dataset.e,e=A.ex[i],l=e.sets[e.sets.length-1];e.sets.push({kg:l?l.kg:'',reps:l?l.reps:'',done:false,sug:!!l});save();refreshCard(i);updRing();const rows=document.querySelectorAll(`.ex[data-e="${i}"] .sr[data-s]`),nr=rows[rows.length-1];if(nr&&!RM.matches)nr.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:400,easing:'cubic-bezier(.2,.9,.25,1)'})}
