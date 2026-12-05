@@ -623,9 +623,9 @@ function haptic(){if(!hapEl){hapSw();const l=document.createElement('label');l.h
 const vib=p=>{if(S.settings.vib===false)return;if(navigator.vibrate){try{navigator.vibrate(Array.isArray(p)?p.map((x,i)=>i%2?x:x*2):Math.max(40,p*3))}catch(e){}}else haptic()};
 const HZSEL='button,[data-a],[data-tab],.tap';
 function hzWire(root=document){if(navigator.vibrate||S.settings.vib===false)return;hapSw();
-  root.querySelectorAll(HZSEL).forEach(el=>{if(el instanceof SVGElement||/^(SELECT|INPUT|TEXTAREA|LABEL)$/.test(el.tagName)||el.querySelector(':scope>label.hz'))return;
-    if(getComputedStyle(el).position==='static')el.style.position='relative';
-    const l=document.createElement('label');l.className='hz';l.htmlFor='hapsw';l.setAttribute('aria-hidden','true');el.appendChild(l)})}
+  const els=[...root.querySelectorAll(HZSEL)].filter(el=>!(el instanceof SVGElement||/^(SELECT|INPUT|TEXTAREA|LABEL)$/.test(el.tagName)||el.querySelector(':scope>label.hz')));if(!els.length)return;
+  const st=els.map(el=>getComputedStyle(el).position==='static');
+  els.forEach((el,i)=>{if(st[i])el.style.position='relative';const l=document.createElement('label');l.className='hz';l.htmlFor='hapsw';l.setAttribute('aria-hidden','true');el.appendChild(l)})}
 new MutationObserver(()=>{clearTimeout(hzWire._t);hzWire._t=setTimeout(hzWire,30)}).observe(document.documentElement,{childList:true,subtree:true});
 /* overal feedback: elke tik krijgt een tril en (als er niks specifieks klinkt) een passend geluidje */
 document.addEventListener('click',ev=>{const t=ev.target;
@@ -644,7 +644,7 @@ document.addEventListener('click',ev=>{const t=ev.target;
 
 /* ================= golf-achtergrond ================= */
 const wc=$('#wave'),wx=wc.getContext('2d');let waveCol=PAL[0],wW=0,wH=0,energy=0,wLast=0;
-function wsize(){const dpr=Math.min(2,window.devicePixelRatio||1);wW=innerWidth;wH=innerHeight;wc.width=wW*dpr;wc.height=wH*dpr;wx.setTransform(dpr,0,0,dpr,0,0)}
+function wsize(){const dpr=Math.min(1.5,window.devicePixelRatio||1);wW=innerWidth;wH=innerHeight;wc.width=wW*dpr;wc.height=wH*dpr;wx.setTransform(dpr,0,0,dpr,0,0)}
 function wframe(t){
   requestAnimationFrame(wframe);
   if(document.hidden||t-wLast<33)return;wLast=t;
@@ -706,13 +706,14 @@ function countUp(root){
   });
 }
 function heroWave(cv){
-  const x=cv.getContext('2d');let run=true;
-  const fr=t=>{if(!cv.isConnected)return;requestAnimationFrame(fr);if(document.hidden)return;
+  const x=cv.getContext('2d');let vis=true,last=0,cA='',cB='',cT=-1e9;
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{vis=es[0].isIntersecting});io.observe(cv)}
+  const fr=t=>{if(!cv.isConnected)return;requestAnimationFrame(fr);if(document.hidden||!vis||t-last<33)return;last=t;
     const dpr=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
     if(cv.width!==Math.round(W*dpr)){cv.width=W*dpr;cv.height=H*dpr}
     x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
-    const T=RM.matches?0:t/1000,cs=getComputedStyle(cv.parentElement),g=x.createLinearGradient(0,0,W,0);
-    g.addColorStop(0,cs.getPropertyValue('--c').trim()||'#14c99d');g.addColorStop(1,cs.getPropertyValue('--c2').trim()||'#2a6df4');x.strokeStyle=g;
+    if(t-cT>1000){const cs=getComputedStyle(cv.parentElement);cA=cs.getPropertyValue('--c').trim()||'#14c99d';cB=cs.getPropertyValue('--c2').trim()||'#2a6df4';cT=t}
+    const T=RM.matches?0:t/1000,g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,cA);g.addColorStop(1,cB);x.strokeStyle=g;
     for(let l=0;l<22;l++){const k=l/21;x.globalAlpha=.1+k*.6;x.lineWidth=.5+k*1.2;x.beginPath();
       for(let i=0;i<=40;i++){const u=i/40,y=H*.25+k*H*.6+Math.sin(u*4.4+T*1.1+k*1.4)*H*.16*(.4+k*.6)+Math.sin(u*1.7-T*.6)*H*.1;i?x.lineTo(u*W,y):x.moveTo(0,y)}
       x.stroke()}};
@@ -1053,7 +1054,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=39;
+const APP_VERSION=40;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
