@@ -9,14 +9,20 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Grotere zichtbare wijzigingen: eerst een voorbeeld (screenshot) laten zien, pas bouwen na akkoord. Kleine fixes en bugs: direct doen.
 - Na elke wijziging: testen, versie ophogen, committen, pushen, deploy checken en kort melden wat er live staat.
 - Eerlijk zijn over wat niet te testen is. iPhone-gedrag kan Chromium niet altijd nabootsen: zeg dat en vraag de gebruiker om op de telefoon te testen.
-- Belangrijke nieuwe beslissingen hier bijwerken (onder "Al besloten").
+- **Dit bestand altijd bijwerken, zonder dat de gebruiker erom vraagt.** Na elke wijziging of beslissing over de app werk je CLAUDE.md bij in dezelfde commit:
+  - nieuwe functie → bij "Opbouw" en "Al besloten"
+  - iets wat de gebruiker niet wil → bij "Niet doen"
+  - nieuwe opslagvelden → bij "Gegevens"
+  - een bug die alleen op de iPhone optrad → bij "iPhone-valkuilen", met de oplossing
+  - een nieuwe voorkeur over stijl of werkwijze → bij "Communicatie" of "Design"
+  Houd het kort en actueel: werk bestaande regels bij in plaats van alleen toe te voegen, en haal verouderde dingen weg. Geen persoonlijke gegevens (de repo is openbaar).
 
 ## Werkwijze per wijziging
 1. Zoek gericht met grep in `index.html` (~1650 regels, alles in één bestand). Lees niet het hele bestand.
 2. Wijzig, en verhoog dan `APP_VERSION` in index.html met +1. Hij wordt getoond via `vstr()`: 45 → 1.4.5 en 100 → 2.0.0.
 3. Verhoog `CACHE` in sw.js met +1 (`flow-vNN`, loopt 1 voor op APP_VERSION).
 4. Test (zie "Testen"). Altijd `tests/smoke.js`; bij nieuwe functies daar een controle bij zetten.
-5. Commit met een Nederlandse beschrijving en push naar `main`. Push werkt met `git push https://github.com/TigoBackx/Flow.git HEAD:main`.
+5. Werk CLAUDE.md bij (zie Communicatie). Commit met een Nederlandse beschrijving en push naar `main`. Push werkt met `git push https://github.com/TigoBackx/Flow.git HEAD:main`.
 6. Deploy checken: `gh run list -R TigoBackx/Flow -L 1 --json headSha,status,conclusion` (wacht ~45 s). De live site is vanuit de sandbox niet bereikbaar.
 
 ## Testen
