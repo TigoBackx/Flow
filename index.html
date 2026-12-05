@@ -229,9 +229,9 @@ textarea.inp{min-height:110px;padding:12px;font:13px/1.4 ui-monospace,monospace}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));z-index:50;transform:translate(-50%,-160%);visibility:hidden;opacity:0;background:var(--cardS);border:1px solid var(--line);box-shadow:var(--shadow);padding:11px 18px;border-radius:16px;font-weight:600;font-size:14px;transition:transform .5s var(--spring),opacity .3s,visibility 0s .5s}
 .toast.on{transform:translate(-50%,0);visibility:visible;opacity:1;transition:transform .5s var(--spring),opacity .2s,visibility 0s}
 .bar{position:relative;height:12px;border-radius:99px;background:var(--card2);overflow:hidden;margin:10px 0 8px}
-.bar i{position:absolute;inset:0;width:var(--w);border-radius:99px;background:linear-gradient(90deg,var(--c),var(--c2));transform-origin:left;animation:grow 1.3s var(--ease) both;animation-delay:calc(.2s + var(--i,0)*120ms)}
+.bar i{position:absolute;top:0;bottom:0;left:0;width:var(--w);border-radius:99px;background:linear-gradient(90deg,var(--c),var(--c2));overflow:hidden;animation:growW 1.3s var(--ease) backwards;animation-delay:calc(.2s + var(--i,0)*120ms)}
 .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s 1.4s infinite}
-@keyframes grow{from{transform:scaleX(0)}}
+@keyframes grow{from{transform:scaleX(0)}}@keyframes growW{from{width:0}}
 .goal{display:block;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line);overflow:visible}
 .goal:first-of-type{border-top:0}
 .goal .gt{display:flex;align-items:baseline;gap:8px}
@@ -1048,7 +1048,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=35;
+const APP_VERSION=36;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
