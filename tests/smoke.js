@@ -90,6 +90,11 @@ const st2=await p.evaluate(()=>[JSON.parse(localStorage.getItem('flow.v1')).sett
 await p.evaluate(()=>document.querySelector('#pan [data-a=sty][data-v=nacht]').click());await p.waitForTimeout(300);
 const st3=await p.evaluate(()=>document.documentElement.dataset.sty===undefined);
 ok('stijl kiezen en elke dag wisselen',st1[0]==='dusk'&&st1[1]==='dusk'&&st2[0]==='rot'&&/^Vandaag \w+ · morgen \w+$/.test(st2[1])&&st3,JSON.stringify([st1,st2,st3]));
+await p.evaluate(()=>document.querySelector('#pan [data-a=sty][data-v=halloween]').click());await p.waitForTimeout(300);
+const fz=await p.evaluate(()=>[document.documentElement.dataset.sty,document.querySelectorAll('#fx .bat').length]);
+await p.evaluate(()=>document.querySelector('#pan [data-a=sty][data-v=nacht]').click());await p.waitForTimeout(300);
+const fe=await p.evaluate(()=>{const m=new Date().getMonth(),n=document.querySelectorAll('#fx > *').length;return m===11?n>0:m===9||m===2||m===3?true:n===0});
+ok('feeststijl Halloween met vleermuizen; buiten het seizoen geen decoratie',fz[0]==='halloween'&&fz[1]===3&&fe,JSON.stringify([fz,fe]));
 ok('instellingen: back-up direct boven Alles wissen',await p.evaluate(()=>{const t=document.querySelector('#pan').textContent;return t.indexOf('App-versie')<t.indexOf('Back-up')&&t.indexOf('Back-up')<t.indexOf('Alles wissen')}));
 
 ok('geen JavaScript-fouten',!errs.length,errs.join(' | '));
