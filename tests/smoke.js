@@ -83,6 +83,13 @@ ok('tabbalk verdwijnt bij omlaag vegen en komt na een klein stukje omhoog meteen
 await p.evaluate(()=>scrollTo(0,0));await p.click('.tabs [data-tab=train]');await p.waitForTimeout(500);
 // instellingen
 await p.evaluate(()=>scrollTo(0,0));await p.click('[data-a=settings]');await p.waitForTimeout(700);
+await p.evaluate(()=>document.querySelector('#pan [data-a=sty][data-v=ember]').click());await p.waitForTimeout(300);
+const st1=await p.evaluate(()=>[document.documentElement.dataset.sty,JSON.parse(localStorage.getItem('flow.v1')).settings.sty]);
+await p.evaluate(()=>document.querySelector('#pan [data-a=styrot]').click());await p.waitForTimeout(300);
+const st2=await p.evaluate(()=>[JSON.parse(localStorage.getItem('flow.v1')).settings.sty,document.querySelector('#styn').textContent]);
+await p.evaluate(()=>document.querySelector('#pan [data-a=sty][data-v=nacht]').click());await p.waitForTimeout(300);
+const st3=await p.evaluate(()=>document.documentElement.dataset.sty===undefined);
+ok('stijl kiezen en elke dag wisselen',st1[0]==='ember'&&st1[1]==='ember'&&st2[0]==='rot'&&/^Vandaag \w+ · morgen \w+$/.test(st2[1])&&st3,JSON.stringify([st1,st2,st3]));
 ok('instellingen: back-up direct boven Alles wissen',await p.evaluate(()=>{const t=document.querySelector('#pan').textContent;return t.indexOf('App-versie')<t.indexOf('Back-up')&&t.indexOf('Back-up')<t.indexOf('Alles wissen')}));
 
 ok('geen JavaScript-fouten',!errs.length,errs.join(' | '));

@@ -73,6 +73,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Herstel-kaart onder de kaart 'op rij getraind / deze week': `recCard`/`recov()` (spiergroepen uit trainingen van de laatste 72 u; 24/36/48 u herstel bij <4/4-7/≥8 sets, nooit meer dan 48 u: de gebruiker herstelt snel; max 3 ringen in `--ct`, de rest 'fris' op één regel; geen kaart als alles fris is).
 - Herstellen na grotere verwijderingen (training, trainingsdag, oefening uit schema, doel, record): `undoable()` vóór het wissen, `undoShow(tekst)` toont balk `#ub` 5 s boven de tabbalk, `undoDo()` zet terug. Niet bij sets of metingen.
 - Herinneringen: `wkRecap` (zondag vanaf 17:00, weekoverzicht), `bkRem` (back-up na 90 dagen), `missed` (gemiste dag deze week, max 2).
+- Stijlen: `STY` (nacht, ember, synth, volt, goud) met elk `bg`/`bg2`, 4 dagkleuren `pal` en namen `pn`; `PAL`/`PALN` zijn `let` en worden in `applyTheme()` gezet. Donkere achtergrond per stijl via CSS `:root[data-sty=…]` (staat vóór de lichte regels, dus licht thema = lichte achtergrond met de dagkleuren van de stijl). Tekst op accentkleur via `--on` (zwart bij Volt en Goud). 'Elke dag wisselen' (`sty:'rot'`): `styToday()` = dagnummer % 5, vaste volgorde, dus elke stijl even vaak; `styCheck` bij terugkomen en elke minuut.
 - Instellingen: `settingsSheet` met de groepen Training, Geluid en trillen, Weergave, App en Gegevens, met "Alles wissen…" onderaan.
 - Overig:
   - `render(anim)` (bouwt de tab opnieuw, met stagger-animatie)
@@ -97,13 +98,13 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Los daarvan: `localStorage['flow.snd2']` = geleerde geluid-tabel van `FBK` (mag weg, wordt opnieuw geleerd).
 - `meas`: [{date, borst, taille, heup, arm_l, arm_r, bb_l, bb_r, kuit_l, kuit_r}]. `skips`: ['weekstart:dayId'].
 - `settings`:
-  - instellingen: sound, vol (0-2), loud, vib, rest (sec), theme, plcol
+  - instellingen: sound, vol (0-2), loud, vib, rest (sec), theme, sty ('nacht'|'ember'|'synth'|'volt'|'goud'|'rot'), plcol
   - bijgehouden datums: lastBackup, bkSnooze, measSnooze, wkSeen
   - migratievlaggen (rest2, loud2, mg2, …): niet weghalen
 - Wijzig je de structuur, pas dan `migrate()` aan zodat bestaande gegevens blijven werken. Trainingen, records, doelen en metingen worden nooit automatisch verwijderd. Een training kost ~1 KB.
 
 ## Design
-- Donker navy met bewegende golven (`#wave`, 30 fps, DPR ≤ 1.5). Licht thema bestaat ook. Kleuren per trainingsdag via `--c`/`--c2` (`setPal`).
+- Standaard stijl Nacht: donker navy met bewegende golven (`#wave`, 30 fps, DPR ≤ 1.5). Licht thema bestaat ook. Kleuren per trainingsdag via `--c`/`--c2` (`setPal`).
 - Header `.top`: 9 px onder de safe-area (op Android minimaal 16 px), vervaging (`::before`) loopt 14 px door. Gekozen als midden tussen 14/18 (te laag) en 4/10 (te hoog).
 - Kaarten `.card`, knoppen `.btn` / `.btn.pri`, kleine labels `.sm.mut`, kopjes in de instellingen `.sgh`.
 - Animaties met `var(--ease)` en `var(--spring)`, en rekening houden met `RM` (prefers-reduced-motion).
@@ -154,4 +155,5 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - rusttijd-opties 2:00–4:00 per 30 s
   - back-up-herinnering elke 3 maanden, maten-herinnering elke 3 maanden
   - herstel-kaart per spiergroep op het startscherm; Herstel-balk na grotere verwijderingen
+  - 5 stijlen (Nacht, Ember, Synth, Volt, Goud) + elke dag een andere stijl, in Instellingen → Weergave. Bekeken maar niet gekozen: Aurora, IJs, Sakura, Lava, Tropisch, Matcha, Lavendel, Neon, Woestijn, Mono, Zonsondergang, Smaragd, Staal
 - Versienotatie blijft 1.x.y (eerste 100 versies = 1.x.y).
