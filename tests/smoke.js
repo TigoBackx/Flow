@@ -15,7 +15,7 @@ await p.evaluate(()=>{const S=JSON.parse(localStorage.getItem('flow.v1'));const 
   S.sessions.sort((a,b)=>a.ts-b.ts);S.settings.lastBackup=t;S.active=null;localStorage.setItem('flow.v1',JSON.stringify(S))});
 await p.reload();await p.waitForTimeout(1000);
 // herstel-kaart op het startscherm + training verwijderen en herstellen
-ok('herstel-kaart op het startscherm',await p.evaluate(()=>{const c=document.querySelector('#hero+.rc');return !!c&&c.querySelectorAll('.rci').length>0}));
+ok('herstel-kaart op het startscherm',await p.evaluate(()=>{const c=document.querySelector('.mini').closest('.card').nextElementSibling;return !!c&&c.querySelectorAll('.rci').length>0}));
 {const n0=await p.evaluate(()=>JSON.parse(localStorage.getItem('flow.v1')).sessions.length);
 await p.evaluate(()=>document.querySelector('.hist [data-a=ses]').click());await p.waitForTimeout(600);
 await p.evaluate(()=>document.querySelector('#pan [data-a=sesdel]').click());await p.evaluate(()=>document.querySelector('#pan [data-a=sesdel]').click());await p.waitForTimeout(500);

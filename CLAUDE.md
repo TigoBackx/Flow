@@ -70,7 +70,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Gewicht/maten: `vBody` (#bdy), `ovCard` (figuur), `BM`/`PAIR` (links en rechts apart voor arm, bovenbeen en kuit), `drawBody`.
   - `measDue` (herinnering na 90 dagen), `measRem`.
   - Geschiedenis: `bwList`/`bwHist` in `#bwh` (laatste 5, 'Alle … tonen' via `bwAll` + `safeSwap`, per maand gegroepeerd, verschil t.o.v. vorige meting). Verwijderen: regel ingedrukt houden → `bwMenu`.
-- Herstel-kaart onder de hero: `recCard`/`recov()` (spiergroepen uit trainingen van de laatste 72 u; 36/48/60 u herstel bij <4/4-7/≥8 sets; max 3 ringen in `--ct`, de rest 'fris' op één regel; geen kaart als alles fris is).
+- Herstel-kaart onder de kaart 'op rij getraind / deze week': `recCard`/`recov()` (spiergroepen uit trainingen van de laatste 72 u; 24/36/48 u herstel bij <4/4-7/≥8 sets, nooit meer dan 48 u: de gebruiker herstelt snel; max 3 ringen in `--ct`, de rest 'fris' op één regel; geen kaart als alles fris is).
 - Herstellen na grotere verwijderingen (training, trainingsdag, oefening uit schema, doel, record): `undoable()` vóór het wissen, `undoShow(tekst)` toont balk `#ub` 5 s boven de tabbalk, `undoDo()` zet terug. Niet bij sets of metingen.
 - Herinneringen: `wkRecap` (zondag vanaf 17:00, weekoverzicht), `bkRem` (back-up na 90 dagen), `missed` (gemiste dag deze week, max 2).
 - Instellingen: `settingsSheet` met de groepen Training, Geluid en trillen, Weergave, App en Gegevens, met "Alles wissen…" onderaan.
