@@ -74,7 +74,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Herstellen na grotere verwijderingen (training, trainingsdag, oefening uit schema, doel, record): `undoable()` vóór het wissen, `undoShow(tekst)` toont balk `#ub` 5 s boven de tabbalk, `undoDo()` zet terug. Niet bij sets of metingen.
 - Herinneringen: `wkRecap` (zondag vanaf 17:00, weekoverzicht), `bkRem` (back-up na 90 dagen), `missed` (gemiste dag deze week, max 2).
 - Stijlen: `STY` (nacht, dusk, synth, volt, goud) met elk `bg`/`bg2`, 4 dagkleuren `pal` en namen `pn`; `PAL`/`PALN` zijn `let` en worden in `applyTheme()` gezet. Donkere achtergrond per stijl via CSS `:root[data-sty=…]` (staat vóór de lichte regels, dus licht thema = lichte achtergrond met de dagkleuren van de stijl). Ook de achtergrond-gloed (`.blob`, `--w1`/`--w3`) per stijl. Elke dagkleur moet echt kleur hebben (geen wit/grijs en geen geel met witte tekst: Volt 'Zilver' werd 'Mint', Dusk 'Geel' werd 'Amber'). Tekst op accentkleur via `--on` (zwart bij Volt en Goud). 'Elke dag wisselen' (`sty:'rot'`): `styToday()` = dagnummer % 5, vaste volgorde, dus elke stijl even vaak; `styCheck` bij terugkomen en elke minuut.
-- Feest: stijlen `kerst`/`pasen`/`halloween` (`fest:1`, niet in de dagwissel; `STK` = gewone, `STA` = alle). `festKey()` = gekozen feeststijl, anders vanzelf in het seizoen (`festSeason`: december, 24-31 okt, Paaszondag ±3 dagen via `easter(y)`) zolang `settings.fest!==false`; de eigen kleuren blijven dan. `festFx()` vult laag `#fx` (sneeuw + kerstslee elke 30 s / bloesem / vleermuizen), `festHero()` zet decoratie in de hero (lampjes / eieren + paashaas / web, spook, pompoen). Ook tijdens de training. SVG's in `FXS`. Alleen transform/opacity; bij minder beweging uit.
+- Feest: stijlen `kerst`/`pasen`/`halloween` (`fest:1`, niet in de dagwissel; `STK` = gewone, `STA` = alle). Altijd donker. `festKey()` = alleen de gekozen feeststijl (geen automatische seizoensdecoratie meer). Deeltjes (sneeuw+sterren / bloesem / sintels) tekent de worker op `#fxc` (bericht `fxk`); zonder OffscreenCanvas als DOM in `#fx`. `festFx()` zet ook DOM-dingen in `#fx`: kerstslee + vallende ster / vlinders / vleermuizen, mist, zwevend spook. `festHero()` zet bewegende decoratie in de hero (lampjes, sneeuwrand, knipperende boom, ballen / eieren, kuiken, tulpen, haas / web, spin, spook, pompoen). `sparks()` gebruikt dan feestvormen (`FXP`). Ook tijdens de training. SVG's in `FXS`. Alleen transform/opacity; bij minder beweging uit.
 - Instellingen: `settingsSheet` met de groepen Training, Geluid en trillen, Weergave, App en Gegevens, met "Alles wissen…" onderaan.
 - Overig:
   - `render(anim)` (bouwt de tab opnieuw, met stagger-animatie)
@@ -99,7 +99,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Los daarvan: `localStorage['flow.snd2']` = geleerde geluid-tabel van `FBK` (mag weg, wordt opnieuw geleerd).
 - `meas`: [{date, borst, taille, heup, arm_l, arm_r, bb_l, bb_r, kuit_l, kuit_r}]. `skips`: ['weekstart:dayId'].
 - `settings`:
-  - instellingen: sound, vol (0-2), loud, vib, rest (sec), theme, fest (false = geen feestdecoratie), sty ('nacht'|'dusk'|'synth'|'volt'|'goud'|'kerst'|'pasen'|'halloween'|'rot'; oud 'ember' → 'dusk' in `migrate`), plcol
+  - instellingen: sound, vol (0-2), loud, vib, rest (sec), theme, sty ('nacht'|'dusk'|'synth'|'volt'|'goud'|'kerst'|'pasen'|'halloween'|'rot'; oud 'ember' → 'dusk' in `migrate`), plcol
   - bijgehouden datums: lastBackup, bkSnooze, measSnooze, wkSeen
   - migratievlaggen (rest2, loud2, mg2, …): niet weghalen
 - Wijzig je de structuur, pas dan `migrate()` aan zodat bestaande gegevens blijven werken. Trainingen, records, doelen en metingen worden nooit automatisch verwijderd. Een training kost ~1 KB.
@@ -140,6 +140,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - wekelijks volume per spiergroep tegen een doel
   - Herstel-knop bij een verwijderde set (set kun je gewoon weer toevoegen)
   - oranje in de herstel-kaart (past niet bij het thema; kleuren uit het thema gebruiken)
+  - feestdecoratie over de gewone stijlen (ook niet automatisch in het seizoen)
 - Wel gebouwd:
   - live PR-label bij een set
   - set verwijderen door hem ~0,5 s ingedrukt te houden (ook bij metingen op Gewicht)
@@ -156,6 +157,6 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - rusttijd-opties 2:00–4:00 per 30 s
   - back-up-herinnering elke 3 maanden, maten-herinnering elke 3 maanden
   - herstel-kaart per spiergroep op het startscherm; Herstel-balk na grotere verwijderingen
-  - feestthema's Kerst, Pasen, Halloween: kiesbaar als stijl, en de bewegende decoratie komt vanzelf in het seizoen over je eigen stijl (feest gaat niet vóór je gewone kleuren); alles beweegt ook tijdens de training
+  - feestthema's Kerst, Pasen, Halloween: alleen als je ze als stijl kiest, altijd donker, met veel beweging (ook tijdens de training)
   - 5 stijlen (Nacht, Dusk = de oude 'Zonsondergang', Synth, Volt, Goud) + elke dag een andere stijl, in Instellingen → Weergave. Korte stijlnamen (1 woord). Bekeken maar niet gekozen: Ember (vervangen door Dusk), Aurora, IJs, Sakura, Lava, Tropisch, Matcha, Lavendel, Neon, Woestijn, Mono, Smaragd, Staal
 - Versienotatie blijft 1.x.y (eerste 100 versies = 1.x.y).
