@@ -247,6 +247,14 @@ html{overflow-x:clip}.pvp{display:none}.pvp.on{display:block}#pvw{--pvx:18px;pos
 .pr{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--c) 14%,transparent);margin-bottom:8px;animation:up .6s var(--ease) both;animation-delay:calc(.5s + var(--i)*110ms)}
 .pr b{margin-left:auto;white-space:nowrap}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));z-index:50;transform:translate(-50%,-160%);visibility:hidden;opacity:0;background:var(--cardS);border:1px solid var(--line);box-shadow:var(--shadow);padding:11px 18px;border-radius:16px;font-weight:600;font-size:14px;transition:transform .5s var(--spring),opacity .3s,visibility 0s .5s}
+.ub{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:14px;padding:7px 7px 7px 18px;border-radius:999px;background:var(--cardS);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;font-weight:600;white-space:nowrap;max-width:calc(100% - 32px);transform:translate(-50%,24px);opacity:0;visibility:hidden;transition:transform .45s var(--spring),opacity .2s,visibility 0s .45s}
+.ub.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .45s var(--spring),opacity .2s,visibility 0s}body.tbh .ub.on{transform:translate(-50%,76px)}
+.ub span{overflow:hidden;text-overflow:ellipsis}.ub button{flex:none;border:0;border-radius:999px;padding:8px 15px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--c),var(--c2))}
+.rc{padding:16px 18px}.rch{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px}.rch b{font-size:16px}
+.rcg{display:flex;justify-content:space-between;gap:8px}.rci{display:flex;align-items:center;gap:9px;min-width:0}
+.rcr{width:26px;height:26px;flex:none;border-radius:50%;background:conic-gradient(var(--ct) calc(var(--p)*360deg),color-mix(in srgb,var(--ct) 16%,transparent) 0);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
+.rci b{display:block;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rci span{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.rcf{margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}.rcf i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--ct)}
 .toast.on{transform:translate(-50%,0);visibility:visible;opacity:1;transition:transform .5s var(--spring),opacity .2s,visibility 0s}
 .bar{position:relative;height:12px;border-radius:99px;background:var(--card2);overflow:hidden;margin:10px 0 8px}
 .bar i{position:absolute;top:0;bottom:0;left:0;width:var(--w);border-radius:99px;background:linear-gradient(90deg,var(--c),var(--c2));overflow:hidden;animation:growW 1.3s var(--ease) backwards;animation-delay:calc(.2s + var(--i,0)*120ms)}
@@ -344,7 +352,7 @@ label.hz{position:absolute;inset:0;z-index:6;border-radius:inherit;cursor:pointe
 </nav>
 <div class="sheet" id="sh"><div class="pan" id="pan"></div></div>
 <canvas id="cf" hidden></canvas>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div><div class="ub" id="ub" role="status"><span></span><button data-a="undo">Herstel</button></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -615,6 +623,24 @@ function placeStp(anim){document.querySelectorAll('.stp').forEach(x=>x.remove())
   row.classList.add('cur');row.insertAdjacentHTML('beforeend',`<div class="stp"><div class="sg"><button data-a="stp" data-k="kg" data-d="-1" aria-label="${fN(inc)} kg minder">−</button><span>${fN(inc)} kg</span><button data-a="stp" data-k="kg" data-d="1" aria-label="${fN(inc)} kg meer">+</button></div><div class="sg"><button data-a="stp" data-k="rp" data-d="-1" aria-label="Eén rep minder">−</button><span>1 rep</span><button data-a="stp" data-k="rp" data-d="1" aria-label="Eén rep meer">+</button></div></div>`);
   if(anim!==false&&!RM.matches)row.lastElementChild.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.9,.25,1)'})}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2000)}
+/* herstellen na grotere verwijderingen (training, dag, oefening, doel, record) */
+let undoSnap=null;
+function undoable(){undoSnap={plan:JSON.stringify(S.plan),sessions:S.sessions.slice(),goals:JSON.stringify(S.goals),prs:JSON.stringify(S.prs)}}
+function undoShow(t){toast.t&&$('#toast').classList.remove('on');const u=$('#ub');u.firstChild.textContent=t;u.classList.add('on');clearTimeout(undoShow.t);undoShow.t=setTimeout(undoHide,5000)}
+function undoHide(){clearTimeout(undoShow.t);$('#ub').classList.remove('on');undoSnap=null}
+function undoDo(){const u=undoSnap;if(!u)return;const ids=new Set(S.sessions.map(x=>x.id));S.plan=JSON.parse(u.plan);S.sessions=u.sessions;S.goals=JSON.parse(u.goals);S.prs=JSON.parse(u.prs);
+  S.sessions.forEach(x=>{if(!ids.has(x.id))saveSes(x)});undoHide();save();render(false);snd.pop()}
+/* herstel per spiergroep: ~36-60 uur na een training, afhankelijk van het aantal sets */
+function recov(){const now=Date.now(),g={};
+  for(let i=S.sessions.length-1;i>=0;i--){const x=S.sessions[i],h=(now-x.ts)/36e5;if(h>72)break;if(h<0)continue;
+    for(const e of x.ex){const m=e.mg||mgOf(e.name);if(!m||m==='Overig')continue;const r=g[m]||(g[m]={h,n:0});if(Math.abs(r.h-h)<12)r.n+=e.sets.length}}
+  const out=[];for(const m in g){const r=g[m],need=r.n>=8?60:r.n>=4?48:36,left=need-r.h;if(left>0)out.push({m,p:Math.max(.05,r.h/need),left})}
+  return out.sort((a,b)=>b.left-a.left)}
+function recCard(){const r=recov();if(!r.length)return'';const lbl=h=>h<=6?'bijna fris':h<18?'nog ½ dag':'nog '+Math.round(h/24)+' '+(Math.round(h/24)===1?'dag':'dagen');
+  const busy=new Set(r.map(x=>x.m)),used=new Set();S.plan.forEach(d=>d.ex.forEach(e=>{const m=e.mg||mgOf(e.name);if(m&&m!=='Overig')used.add(m)}));
+  const fresh=MGS.filter(m=>used.has(m)&&!busy.has(m)).map((m,i)=>i?m.toLowerCase():m);
+  const list=fresh.length>1?fresh.slice(0,-1).join(', ')+' en '+fresh[fresh.length-1].toLowerCase():fresh[0];
+  return `<div class="card rc"><div class="rch"><b>Herstel</b><span class="sm mut">uit je laatste trainingen</span></div><div class="rcg">${r.slice(0,3).map(x=>`<div class="rci"><i class="rcr" style="--p:${x.p.toFixed(2)}"></i><div style="min-width:0"><b>${esc(x.m)}</b><span>${lbl(x.left)}</span></div></div>`).join('')}</div>${fresh.length?`<div class="rcf"><i></i>${esc(list)} ${fresh.length>1?'zijn':'is'} fris</div>`:''}</div>`}
 function mgOf(name){for(const d of S.plan){const e=d.ex.find(x=>x.name===name);if(e&&e.mg)return e.mg}return mgGuess(name)}
 /* stapgrootte: leert van hoe jij verhoogt; start: stang +1,25, dumbbell +2, rest +2,5 */
 const BAR=/bench|deadlift|squat|barbell|ez-bar|ez bar|close-grip|military|ohp|stang/i,DBL=/dumbbel|\bdb\b|hammer/i;
@@ -1014,7 +1040,7 @@ function vStart(){
     <div class="meta"><div><b data-cu="${d.ex.length}">${d.ex.length}</b><span class="sm mut">oefeningen</span></div><div><b data-cu="${sets}">${sets}</b><span class="sm mut">sets</span></div><div><b>${last?agoH(last.date):'–'}</b><span class="sm mut">vorige keer</span></div></div>
     ${up?`<div class="sm" style="margin:-6px 0 14px;color:var(--ct);font-weight:600">${up} ${up===1?'oefening mag':'oefeningen mogen'} zwaarder vandaag</div>`:''}
     <button class="btn pri w" data-a="start" data-d="${d.id}">Start training</button></div>
-  ${bkRem()}${missed().map(x=>`<div class="card miss" style="${palStyle(x.d)}"><div class="hd2">${ic('miss')}<div class="sp"><b>${esc(x.d.name)} gemist</b><div class="sm mut">${WD[x.d.wd]} · wil je hem nog inhalen?</div></div></div><div class="row" style="margin-top:12px"><button class="btn sp" data-a="skipmiss" data-k="${x.k}">Overslaan</button><button class="btn pri sp" data-a="start" data-d="${x.d.id}">Nu inhalen</button></div></div>`).join('')}
+  ${recCard()}${bkRem()}${missed().map(x=>`<div class="card miss" style="${palStyle(x.d)}"><div class="hd2">${ic('miss')}<div class="sp"><b>${esc(x.d.name)} gemist</b><div class="sm mut">${WD[x.d.wd]} · wil je hem nog inhalen?</div></div></div><div class="row" style="margin-top:12px"><button class="btn sp" data-a="skipmiss" data-k="${x.k}">Overslaan</button><button class="btn pri sp" data-a="start" data-d="${x.d.id}">Nu inhalen</button></div></div>`).join('')}
   ${S.sessions.length?(()=>{const wk=weekCounts(12),st=streakOf(wk);return `<div class="card"><div class="mini"><div class="mi">${ic('flame',st?'flame':'')}<div><div class="fn"><span data-cu="${st}">${st}</span><small style="font-size:.5em;color:var(--mut);margin-left:4px">${st===1?'week':'weken'}</small></div><div class="sm mut">op rij getraind</div></div></div><div class="mi">${ic('cal')}<div><div class="fn" data-cu="${wk[wk.length-1]}">${wk[wk.length-1]}</div><div class="sm mut">deze week</div></div></div></div></div>`})():''}
   ${S.goals.some(g=>!g.hit)?goalsCard(2):''}
   ${others.length?`<h3 class="h3">Andere dag</h3><div class="days">${others.map(p=>`<button class="dayb" data-a="start" data-d="${p.id}" style="${palStyle(p)}"><span class="dot">${esc((WD[p.wd]||'?').slice(0,2))}</span><span class="sp"><b>${esc(p.name)}</b><span class="sm mut">${esc(WD[p.wd]||'Geen vaste dag')} · ${p.ex.length} oefeningen</span></span><svg class="i" viewBox="0 0 24 24" style="color:var(--mut)"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div>`:''}
@@ -1242,7 +1268,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=57;
+const APP_VERSION=58;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
@@ -1515,6 +1541,7 @@ document.addEventListener('click',ev=>{
   if(['start','finish','addset','swap','addex','goalnew','goaled','ses','share','settings','edit','done','exhist'].includes(b.dataset.a))vib(10);
   const a=b.dataset.a,A=S.active;
   if(a==='start')startWorkout(b.dataset.d,b);
+  else if(a==='undo')undoDo();
   else if(a==='goplan'){prevTab=tab;tab='plan';render()}
   else if(a==='settings')settingsSheet();
   else if(a==='exhist'){const e=A&&A.ex[+b.dataset.e];if(e)exHist(e.name)}
@@ -1562,9 +1589,9 @@ document.addEventListener('click',ev=>{
   else if(a==='done'){S.plan.forEach(d=>{delete d._ed;d.ex=d.ex.filter(e=>e.name.trim())});save();render(false);toast('Schema opgeslagen')}
   else if(a==='addday'){S.plan.forEach(d=>delete d._ed);S.plan.push({id:uid(),name:'Nieuwe dag',tag:'',wd:-1,col:S.plan.length%PAL.length,ex:[mk('',3,'8-12')],_ed:1});save();render(false);setTimeout(()=>scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),60)}
   else if(a==='addpex'){const d=day(b.closest('[data-pd]').dataset.pd);d.ex.push(mk('',3,'8-12'));save();render(false);const ins=document.querySelectorAll('.ed [data-g=name]');ins[ins.length-1]?.focus()}
-  else if(a==='delex'){const d=day(b.closest('[data-pd]').dataset.pd);d.ex.splice(+b.dataset.x,1);save();render(false)}
+  else if(a==='delex'){const d=day(b.closest('[data-pd]').dataset.pd);undoable();const x=d.ex.splice(+b.dataset.x,1)[0];save();render(false);undoShow((x&&x.name||'Oefening')+' verwijderd')}
   else if(a==='mvup'){const d=day(b.closest('[data-pd]').dataset.pd),i=+b.dataset.x;if(i>0){[d.ex[i-1],d.ex[i]]=[d.ex[i],d.ex[i-1]];save();render(false)}}
-  else if(a==='delday'){if(b.dataset.sure){const id=b.closest('[data-pd]').dataset.pd;S.plan=S.plan.filter(d=>d.id!==id);save();render(false)}else{b.dataset.sure=1;b.textContent='Echt weg?'}}
+  else if(a==='delday'){if(b.dataset.sure){const id=b.closest('[data-pd]').dataset.pd;undoable();S.plan=S.plan.filter(d=>d.id!==id);save();render(false);undoShow('Trainingsdag verwijderd')}else{b.dataset.sure=1;b.textContent='Echt weg?'}}
   else if(a==='psel'){if(pSel===b.dataset.n)return;const ch=b.closest('.chips'),sl=ch?ch.scrollLeft:0,y=scrollY,c=$('#pvb');pSel=b.dataset.n;
     if(!c){render(false);return}chDrop(c);safeSwap(c,()=>{c.innerHTML=pvBody();const nc=c.querySelector('.chips');if(nc)nc.scrollLeft=sl;drawProg(c);countUp(c)})}
   else if(a==='pv'){if(pView!==b.dataset.v)pvSet(b.dataset.v,Math.sign(PV.indexOf(b.dataset.v)-PV.indexOf(pView)))}
@@ -1580,7 +1607,7 @@ document.addEventListener('click',ev=>{
     const c=bd.querySelector('.chips button.on');if(c){const r=c.parentNode;r.scrollLeft=sl;if(c.offsetLeft<r.scrollLeft||c.offsetLeft+c.offsetWidth>r.scrollLeft+r.clientWidth)r.scrollLeft=c.offsetLeft-r.clientWidth/2+c.offsetWidth/2}}
   else if(a==='ses')sesSheet(b.dataset.id);
   else if(a==='share')doShare();
-  else if(a==='sesdel'){if(b.dataset.sure){S.sessions=S.sessions.filter(x=>x.id!==b.dataset.id);delSes(b.dataset.id);save();closeSheet();render(false);toast('Training verwijderd')}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
+  else if(a==='sesdel'){if(b.dataset.sure){undoable();S.sessions=S.sessions.filter(x=>x.id!==b.dataset.id);delSes(b.dataset.id);save();closeSheet();render(false);undoShow('Training verwijderd')}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
   else if(a==='goalnew')goalSheet(null);
   else if(a==='goalnewbw'){goalSheet(null);setTimeout(()=>{const t=$('#gty');if(t){t.value='bw';t.dispatchEvent(new Event('input',{bubbles:true}))}},0)}
   else if(a==='goaled')goalSheet(b.dataset.id);
@@ -1596,7 +1623,7 @@ document.addEventListener('click',ev=>{
     const gi=goalInfo(g);if(gi.pct>=100&&!g.hit){g.hit=ymd(new Date());confetti();snd.goal()}
     save();closeSheet();render(false);toast('Doel opgeslagen');
   }
-  else if(a==='goaldel'){if(b.dataset.sure){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false)}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
+  else if(a==='goaldel'){if(b.dataset.sure){undoable();S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();closeSheet();render(false);undoShow('Doel verwijderd')}else{b.dataset.sure=1;b.textContent='Echt verwijderen?'}}
   else if(a==='fxtest'){snd.goal();const ua=navigator.userAgent,m=ua.match(/OS (\d+)_/),ios=/iPhone|iPad/.test(ua),v=m?+m[1]:0;const x=audio();
     $('#fxd').textContent=(x?'Geluid: '+x.state+(navigator.audioSession?' · modus '+navigator.audioSession.type:''):'Geen geluid mogelijk')+' · '+(navigator.vibrate?'trillen: ja':ios?(v>=18?'trillen: iOS '+v+', zou moeten werken':'trillen kan pas vanaf iOS 18 (jij hebt '+(v||'?')+')'):'trillen: niet ondersteund')}
   else if(a==='chkupd'){b.textContent='…';checkUpdate(true).then(v=>{if(v===null)toast('Geen internet');else if(!newVer)toast('Je hebt de nieuwste versie')})}
@@ -1608,7 +1635,7 @@ document.addEventListener('click',ev=>{
     const bad=!n?$('#prn'):kg==null||kg<=0?$('#prkg'):null;if(bad){bad.classList.remove('shake');void bad.offsetWidth;bad.classList.add('shake');return}
     const up=prAdd(n,kg,r,d,'man');closeSheet();render(false);if(up){confetti();snd.win();vib([30,50,30]);toast('Nieuwe PR!')}else{snd.done();toast('PR opgeslagen')}}
   else if(a==='pradd'){if(b.dataset.done)return;prAdd(b.dataset.n,+b.dataset.kg,+b.dataset.r,b.dataset.d,'ses');b.dataset.done=1;b.textContent='In je PR\'s ✓';b.classList.add('pri');snd.done();if(tab==='prog')render(false)}
-  else if(a==='prdel'){if(b.dataset.sure){const x=S.prs.find(y=>y.id===b.dataset.id);S.prs=S.prs.filter(y=>y.id!==b.dataset.id);save();render(false);if(x)prSheet(x.name)}else{b.dataset.sure=1;b.classList.add('danger');b.style.background='color-mix(in srgb,#ff6b6b 25%,transparent)';toast('Tik nog een keer om te verwijderen')}}
+  else if(a==='prdel'){if(b.dataset.sure){const x=S.prs.find(y=>y.id===b.dataset.id);undoable();S.prs=S.prs.filter(y=>y.id!==b.dataset.id);save();render(false);if(x)prSheet(x.name);undoShow('Record verwijderd')}else{b.dataset.sure=1;b.classList.add('danger');b.style.background='color-mix(in srgb,#ff6b6b 25%,transparent)';toast('Tik nog een keer om te verwijderen')}}
   else if(a==='impnew')impSheet();
   else if(a==='imfoto')$('#imf').click();
   else if(a==='imsave'){const r=parsePlan($('#imt').value);if(!r.ex.length){const t=$('#imt');t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake');toast('Zet eerst oefeningen in de lijst');return}

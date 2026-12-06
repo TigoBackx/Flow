@@ -14,6 +14,15 @@ await p.evaluate(()=>{const S=JSON.parse(localStorage.getItem('flow.v1'));const 
   for(let w=4;w>=0;w--)S.plan.forEach((d,j)=>{const dt=new Date(t-(w*7+j*2+1)*864e5);S.sessions.push({id:'q'+w+j,date:dt.toISOString().slice(0,10),ts:dt.getTime(),dayId:d.id,name:d.name,min:55,ex:d.ex.slice(0,6).map((e,k)=>({name:e.name,mg:e.mg,sets:[1,2,3].map(i=>({kg:30+k*8+(i===3&&k===0?20:0),reps:i===3&&k===0?1:8}))})),prs:[]})});
   S.sessions.sort((a,b)=>a.ts-b.ts);S.settings.lastBackup=t;S.active=null;localStorage.setItem('flow.v1',JSON.stringify(S))});
 await p.reload();await p.waitForTimeout(1000);
+// herstel-kaart op het startscherm + training verwijderen en herstellen
+ok('herstel-kaart op het startscherm',await p.evaluate(()=>{const c=document.querySelector('#hero+.rc');return !!c&&c.querySelectorAll('.rci').length>0}));
+{const n0=await p.evaluate(()=>JSON.parse(localStorage.getItem('flow.v1')).sessions.length);
+await p.evaluate(()=>document.querySelector('.hist [data-a=ses]').click());await p.waitForTimeout(600);
+await p.evaluate(()=>document.querySelector('#pan [data-a=sesdel]').click());await p.evaluate(()=>document.querySelector('#pan [data-a=sesdel]').click());await p.waitForTimeout(500);
+const n1=await p.evaluate(()=>JSON.parse(localStorage.getItem('flow.v1')).sessions.length),bar=await p.evaluate(()=>document.querySelector('#ub').classList.contains('on'));
+await p.evaluate(()=>document.querySelector('#ub button').click());await p.waitForTimeout(500);
+const n2=await p.evaluate(()=>JSON.parse(localStorage.getItem('flow.v1')).sessions.length),gone=await p.evaluate(()=>!document.querySelector('#ub').classList.contains('on'));
+ok('training verwijderen → Herstel zet hem terug',n1===n0-1&&bar&&n2===n0&&gone,`${n0}/${n1}/${n2} balk=${bar}`)}
 const cdp=await ctx.newCDPSession(p);const tp=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
 const swipe=async(x0,dx,y=450)=>{await tp('touchStart',x0,y);for(let i=1;i<=10;i++){await tp('touchMove',x0+dx*i/10,y);await p.waitForTimeout(16)}await tp('touchEnd');await p.waitForTimeout(700)};
 

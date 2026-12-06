@@ -70,6 +70,8 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 - Gewicht/maten: `vBody` (#bdy), `ovCard` (figuur), `BM`/`PAIR` (links en rechts apart voor arm, bovenbeen en kuit), `drawBody`.
   - `measDue` (herinnering na 90 dagen), `measRem`.
   - Geschiedenis: `bwList`/`bwHist` in `#bwh` (laatste 5, 'Alle … tonen' via `bwAll` + `safeSwap`, per maand gegroepeerd, verschil t.o.v. vorige meting). Verwijderen: regel ingedrukt houden → `bwMenu`.
+- Herstel-kaart onder de hero: `recCard`/`recov()` (spiergroepen uit trainingen van de laatste 72 u; 36/48/60 u herstel bij <4/4-7/≥8 sets; max 3 ringen in `--ct`, de rest 'fris' op één regel; geen kaart als alles fris is).
+- Herstellen na grotere verwijderingen (training, trainingsdag, oefening uit schema, doel, record): `undoable()` vóór het wissen, `undoShow(tekst)` toont balk `#ub` 5 s boven de tabbalk, `undoDo()` zet terug. Niet bij sets of metingen.
 - Herinneringen: `wkRecap` (zondag vanaf 17:00, weekoverzicht), `bkRem` (back-up na 90 dagen), `missed` (gemiste dag deze week, max 2).
 - Instellingen: `settingsSheet` met de groepen Training, Geluid en trillen, Weergave, App en Gegevens, met "Alles wissen…" onderaan.
 - Overig:
@@ -131,6 +133,11 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - geen geluiden weghalen
   - PR's voor andere aantallen reps dan 1 (oude PR's met meer reps worden verborgen, niet gewist)
   - het maten-figuur op Gewicht vervangen door een compacte kaart (blijft zoals het is)
+  - rusttimer op het vergrendelscherm of als melding (kan alleen via een push-server; gegevens blijven op de telefoon)
+  - opwarmsets-suggestie
+  - wekelijks volume per spiergroep tegen een doel
+  - Herstel-knop bij een verwijderde set (set kun je gewoon weer toevoegen)
+  - oranje in de herstel-kaart (past niet bij het thema; kleuren uit het thema gebruiken)
 - Wel gebouwd:
   - live PR-label bij een set
   - set verwijderen door hem ~0,5 s ingedrukt te houden (ook bij metingen op Gewicht)
@@ -146,4 +153,5 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
   - "vorige keer" op de startkaart als "9 dagen"
   - rusttijd-opties 2:00–4:00 per 30 s
   - back-up-herinnering elke 3 maanden, maten-herinnering elke 3 maanden
+  - herstel-kaart per spiergroep op het startscherm; Herstel-balk na grotere verwijderingen
 - Versienotatie blijft 1.x.y (eerste 100 versies = 1.x.y).
