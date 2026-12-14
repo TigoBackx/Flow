@@ -26,6 +26,7 @@ De repo is openbaar: zet hier nooit persoonlijke gegevens.
 6. Deploy checken: `gh run list -R TigoBackx/Flow -L 1 --json headSha,status,conclusion` (wacht ~45 s). De live site is vanuit de sandbox niet bereikbaar.
 
 ## Testen
+- Audio: naar de achtergrond altijd `audioOff(true)` (echt sluiten). Een gepauzeerde context kan op iOS blijven hangen: `resume()` rondt dan nooit af en alles blijft stil. `audio()` bouwt de context opnieuw op bij 'closed'/'interrupted' of als hij na 900 ms nog niet draait, ook als er nog een resume openstaat.
 - Server: `python3 -m http.server 8767` in de repo-map (op de achtergrond; herstarten als je "connection refused" krijgt).
 - `NODE_PATH=/opt/node-tools/node_modules node tests/smoke.js` test de belangrijkste functies. Het moet eindigen met "Alles OK".
 - `NODE_PATH=/opt/node-tools/node_modules node tests/android.js` doet hetzelfde als een Pixel 7 met Chrome (trillen via `navigator.vibrate`, terugknop, komma-getallen). Ook "Alles OK".

@@ -791,7 +791,7 @@ let tailEnd=0;const tail=t=>{if(t>tailEnd)tailEnd=t};
    Normaal 8 s; met 'ook op stil' 1,2 s (dan staat er een icoontje bij de camera zolang hij aan is). */
 let susP=null,resP=null,resAt=0;
 function audio(){try{setSession();
-  if(actx&&actx.state!=='running'&&resAt&&performance.now()-resAt>900&&!resP){try{actx.close()}catch(e){}actx=null;AU=null;tailEnd=0} /* bleef hangen (bv. na een telefoontje): opnieuw opbouwen */
+  if(actx&&(actx.state==='closed'||actx.state==='interrupted'||(actx.state!=='running'&&resAt&&performance.now()-resAt>900))){try{actx.close()}catch(e){}actx=null;AU=null;tailEnd=0;resP=null;susP=null} /* bleef hangen (bv. na de achtergrond of een telefoontje; iOS rondt resume() dan soms nooit af): opnieuw opbouwen */
   if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();resAt=0}
   if(actx.state!=='running'){const go=()=>{if(!actx||actx.state==='running'||resP)return;if(!resAt)resAt=performance.now();const c=actx;resP=c.resume().then(()=>{if(c.state==='running')resAt=0}).catch(()=>{}).finally(()=>{resP=null})};susP?susP.then(go):go()}
   else resAt=0;
@@ -804,7 +804,8 @@ function audioOff(force){if(!actx)return;clearTimeout(audio.t);
   if(!force){ /* pauzeren i.p.v. sluiten: icoontje weg, en het volgende geluid start zonder opnieuw op te bouwen (geen hapering) */
     try{const c=actx;susP=c.suspend().catch(()=>{}).finally(()=>{susP=null})}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}return}
   try{actx.close()}catch(e){}actx=null;AU=null;tailEnd=0;try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)audioOff(!S.settings.loud)});
+/* naar de achtergrond: altijd echt sluiten. Een gepauzeerde context start op iOS daarna soms nooit meer op (alles stil). */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audioOff(true)});addEventListener('pagehide',()=>audioOff(true));
 
 /* ================= geluid: kleine synth met reverb ================= */
 let lastSnd=0,hapAt=0,AU=null,G=1;
@@ -1426,7 +1427,7 @@ $('#sh').addEventListener('click',e=>{if(e.target.id==='sh'){closeSheet();snd.cl
   const end=()=>{if(!drag){cand=false;return}drag=cand=false;const v=dy/Math.max(1,performance.now()-t0);pan.style.transition='';sh.style.background='';
     if(dy>110||v>.6){pan.style.transform='';closeSheet();snd.close();vib(10)}else pan.style.transform=''};
   pan.addEventListener('touchend',end);pan.addEventListener('touchcancel',end)})();
-const APP_VERSION=65;
+const APP_VERSION=66;
 const vstr=n=>`${Math.floor(n/100)+1}.${Math.floor(n%100/10)}.${n%10}`;
 let newVer=0,verAt=0;
 async function checkUpdate(force){if(!force&&Date.now()-verAt<60000)return;verAt=Date.now();
